@@ -74,9 +74,15 @@ fun EntryRow(entry: Entry, dao: EntryDao) {
                     },
                     onLongClick = { menu = true },
                 )
-                .padding(horizontal = 20.dp, vertical = 10.dp),
+                .padding(start = (20 + entry.indent * 24).dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Text(
+                entry.signifier ?: "",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.width(18.dp),
+            )
             Text(entry.glyph, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(28.dp))
             Text(
                 entry.text,
@@ -99,6 +105,18 @@ fun EntryRow(entry: Entry, dao: EntryDao) {
                 DropdownMenuItem(text = { Text("Strike") }, onClick = {
                     menu = false
                     scope.launch { dao.update(entry.copy(state = BulletState.STRUCK)) }
+                })
+                DropdownMenuItem(text = { Text(if (entry.signifier == "*") "Clear priority" else "* Priority") }, onClick = {
+                    menu = false
+                    scope.launch { dao.update(entry.copy(signifier = if (entry.signifier == "*") null else "*")) }
+                })
+                DropdownMenuItem(text = { Text(if (entry.signifier == "!") "Clear inspiration" else "! Inspiration") }, onClick = {
+                    menu = false
+                    scope.launch { dao.update(entry.copy(signifier = if (entry.signifier == "!") null else "!")) }
+                })
+                DropdownMenuItem(text = { Text(if (entry.indent > 0) "Outdent" else "Indent") }, onClick = {
+                    menu = false
+                    scope.launch { dao.update(entry.copy(indent = if (entry.indent > 0) 0 else 1)) }
                 })
             } else {
                 DropdownMenuItem(text = { Text("Reopen") }, onClick = {

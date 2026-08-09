@@ -17,6 +17,7 @@ import com.bukojo.ui.CollectionDetailScreen
 import com.bukojo.ui.CollectionsScreen
 import com.bukojo.ui.DailyLogScreen
 import com.bukojo.ui.FutureLogScreen
+import com.bukojo.ui.IndexScreen
 import com.bukojo.ui.MonthlyLogScreen
 import java.time.LocalDate
 
@@ -39,6 +40,12 @@ class MainActivity : ComponentActivity() {
                             dao,
                             onBack = { screen = "daily" },
                             onOpenDay = { dayJump = it.toString(); screen = "daily" },
+                        )
+                        screen == "index" -> IndexScreen(
+                            dao,
+                            onBack = { screen = "daily" },
+                            onOpenDay = { dayJump = it.toString(); screen = "daily" },
+                            onOpenCollection = { collection = it; screen = "collections" },
                         )
                         screen == "collections" && collection != null -> CollectionDetailScreen(
                             collection!!,

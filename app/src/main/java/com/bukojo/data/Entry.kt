@@ -27,12 +27,24 @@ data class Entry(
     val state: BulletState = BulletState.OPEN,
     val date: Long, // LocalDate.toEpochDay()
     val collection: String? = null, // null = the journal; otherwise the collection's name
+    val signifier: String? = null, // "*" priority, "!" inspiration
+    // ponytail: indentation is visual like on paper, not a parent-child relation
+    val indent: Int = 0,
 )
 
 @Dao
 interface EntryDao {
-    @Query("SELECT * FROM entries WHERE date = :epochDay AND collection IS NULL ORDER BY id")
+    @Query(
+        "SELECT * FROM entries WHERE date = :epochDay AND collection IS NULL " +
+            "ORDER BY CASE WHEN signifier = '*' THEN 0 ELSE 1 END, id"
+    )
     fun forDate(epochDay: Long): Flow<List<Entry>>
+
+    @Query("SELECT * FROM entries WHERE text LIKE '%' || :q || '%' ORDER BY date DESC, id DESC")
+    fun search(q: String): Flow<List<Entry>>
+
+    @Query("SELECT date FROM entries WHERE collection IS NULL")
+    fun journalDates(): Flow<List<Long>>
 
     @Query("SELECT * FROM entries WHERE date BETWEEN :from AND :to AND collection IS NULL ORDER BY date, id")
     fun forRange(from: Long, to: Long): Flow<List<Entry>>
@@ -51,7 +63,7 @@ interface EntryDao {
     @Delete suspend fun delete(entry: Entry)
 }
 
-@Database(entities = [Entry::class], version = 2)
+@Database(entities = [Entry::class], version = 3)
 abstract class BukojoDb : RoomDatabase() {
     abstract fun entries(): EntryDao
 
@@ -64,10 +76,17 @@ abstract class BukojoDb : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE entries ADD COLUMN signifier TEXT")
+                db.execSQL("ALTER TABLE entries ADD COLUMN indent INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun get(context: Context): BukojoDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext, BukojoDb::class.java, "bukojo.db"
-            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
         }
     }
 }
