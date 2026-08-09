@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
+import com.bukojo.ui.theme.BukojoTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
         // needs state that outlives its composition
         val dao = BukojoDb.get(this).entries()
         setContent {
-            MaterialTheme {
+            BukojoTheme {
                 Surface(Modifier.fillMaxSize()) {
                     // ponytail: string routing — navigation-compose when back-stack or deep links matter
                     var screen by rememberSaveable { mutableStateOf("daily") }
