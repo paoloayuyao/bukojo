@@ -1,0 +1,150 @@
+package com.bukojo.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import com.bukojo.data.Entry
+import com.bukojo.data.EntryDao
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+@Composable
+fun CollectionsScreen(dao: EntryDao, onBack: () -> Unit, onOpen: (String) -> Unit) {
+    val names by remember { dao.collections() }.collectAsState(emptyList())
+    var newName by rememberSaveable { mutableStateOf("") }
+
+    fun create() {
+        val trimmed = newName.trim()
+        if (trimmed.isNotEmpty()) {
+            newName = ""
+            onOpen(trimmed)
+        }
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onBack) { Text("‹ Days") }
+            Spacer(Modifier.width(8.dp))
+            Text("Collections", style = MaterialTheme.typography.titleLarge)
+        }
+        LazyColumn(Modifier.weight(1f)) {
+            if (names.isEmpty()) {
+                item {
+                    Text(
+                        "No collections yet — books to read, project plans, anything worth its own page.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(20.dp),
+                    )
+                }
+            }
+            items(names, key = { it }) { name ->
+                Text(
+                    name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpen(name) }
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                )
+            }
+        }
+        // ponytail: a collection exists once it has an entry — no empty-collection bookkeeping
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = newName,
+                onValueChange = { newName = it },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("New collection") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { create() }),
+            )
+            TextButton(onClick = { create() }) { Text("Create") }
+        }
+    }
+}
+
+@Composable
+fun CollectionDetailScreen(name: String, dao: EntryDao, onBack: () -> Unit, onRenamed: (String) -> Unit) {
+    val entries by remember(name) { dao.forCollection(name) }.collectAsState(emptyList())
+    val scope = rememberCoroutineScope()
+    var renaming by remember { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onBack) { Text("‹") }
+            Text(name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            TextButton(onClick = { renaming = true }) { Text("Rename") }
+        }
+        LazyColumn(Modifier.weight(1f)) {
+            items(entries, key = { it.id }) { EntryRow(it, dao) }
+        }
+        InputRow { text, type ->
+            scope.launch {
+                dao.insert(
+                    Entry(text = text, type = type, date = LocalDate.now().toEpochDay(), collection = name)
+                )
+            }
+        }
+    }
+
+    if (renaming) {
+        var newName by remember { mutableStateOf(name) }
+        AlertDialog(
+            onDismissRequest = { renaming = false },
+            title = { Text("Rename collection") },
+            text = {
+                OutlinedTextField(value = newName, onValueChange = { newName = it }, singleLine = true)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val trimmed = newName.trim()
+                    if (trimmed.isNotEmpty() && trimmed != name) {
+                        scope.launch { dao.renameCollection(name, trimmed) }
+                        onRenamed(trimmed)
+                    }
+                    renaming = false
+                }) { Text("Rename") }
+            },
+            dismissButton = { TextButton(onClick = { renaming = false }) { Text("Cancel") } },
+        )
+    }
+}

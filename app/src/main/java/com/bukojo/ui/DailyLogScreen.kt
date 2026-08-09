@@ -17,10 +17,13 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
@@ -53,9 +56,10 @@ val BulletType.glyph: String
 private val headerFormat = DateTimeFormatter.ofPattern("EEEE · MMM d, yyyy")
 
 @Composable
-fun DailyLogScreen(dao: EntryDao, onMonth: () -> Unit) {
+fun DailyLogScreen(dao: EntryDao, startDate: LocalDate? = null, onNav: (String) -> Unit) {
     val today = remember { LocalDate.now() }
-    val pagerState = rememberPagerState(initialPage = PAGE_TODAY) { PAGE_COUNT }
+    val startPage = PAGE_TODAY + (startDate?.toEpochDay()?.minus(today.toEpochDay())?.toInt() ?: 0)
+    val pagerState = rememberPagerState(initialPage = startPage) { PAGE_COUNT }
     val scope = rememberCoroutineScope()
     val currentDate = pageToDate(pagerState.currentPage, today)
 
@@ -74,7 +78,15 @@ fun DailyLogScreen(dao: EntryDao, onMonth: () -> Unit) {
                     Text("Today")
                 }
             }
-            TextButton(onClick = onMonth) { Text("Month") }
+            Box {
+                var nav by remember { mutableStateOf(false) }
+                TextButton(onClick = { nav = true }) { Text("☰") }
+                DropdownMenu(expanded = nav, onDismissRequest = { nav = false }) {
+                    DropdownMenuItem(text = { Text("Month") }, onClick = { nav = false; onNav("month") })
+                    DropdownMenuItem(text = { Text("Future log") }, onClick = { nav = false; onNav("future") })
+                    DropdownMenuItem(text = { Text("Collections") }, onClick = { nav = false; onNav("collections") })
+                }
+            }
         }
         if (currentDate == today) {
             Text(
@@ -113,7 +125,7 @@ private fun DayPage(dao: EntryDao, date: LocalDate) {
 }
 
 @Composable
-private fun InputRow(onAdd: (String, BulletType) -> Unit) {
+fun InputRow(onAdd: (String, BulletType) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf(BulletType.TASK) }
 

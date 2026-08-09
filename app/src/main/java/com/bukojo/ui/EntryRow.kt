@@ -55,7 +55,8 @@ fun EntryRow(entry: Entry, dao: EntryDao) {
 
     fun moveTo(target: LocalDate, newState: BulletState) = scope.launch {
         dao.update(entry.copy(state = newState))
-        dao.insert(entry.copy(id = 0, state = BulletState.OPEN, date = target.toEpochDay()))
+        // the forward copy always lands on a journal page, even from a collection
+        dao.insert(entry.copy(id = 0, state = BulletState.OPEN, date = target.toEpochDay(), collection = null))
     }
 
     val inactive = entry.state != BulletState.OPEN

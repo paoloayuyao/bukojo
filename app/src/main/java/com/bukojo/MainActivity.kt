@@ -11,9 +11,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import com.bukojo.data.BukojoDb
+import com.bukojo.ui.CollectionDetailScreen
+import com.bukojo.ui.CollectionsScreen
 import com.bukojo.ui.DailyLogScreen
+import com.bukojo.ui.FutureLogScreen
 import com.bukojo.ui.MonthlyLogScreen
+import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,10 +29,32 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    // ponytail: two screens, one boolean — navigation-compose when there's a third
-                    var showMonth by rememberSaveable { mutableStateOf(false) }
-                    if (showMonth) MonthlyLogScreen(dao, onBack = { showMonth = false })
-                    else DailyLogScreen(dao, onMonth = { showMonth = true })
+                    // ponytail: string routing — navigation-compose when back-stack or deep links matter
+                    var screen by rememberSaveable { mutableStateOf("daily") }
+                    var collection by rememberSaveable { mutableStateOf<String?>(null) }
+                    var dayJump by rememberSaveable { mutableStateOf<String?>(null) }
+                    when {
+                        screen == "month" -> MonthlyLogScreen(dao, onBack = { screen = "daily" })
+                        screen == "future" -> FutureLogScreen(
+                            dao,
+                            onBack = { screen = "daily" },
+                            onOpenDay = { dayJump = it.toString(); screen = "daily" },
+                        )
+                        screen == "collections" && collection != null -> CollectionDetailScreen(
+                            collection!!,
+                            dao,
+                            onBack = { collection = null },
+                            onRenamed = { collection = it },
+                        )
+                        screen == "collections" -> CollectionsScreen(
+                            dao,
+                            onBack = { screen = "daily" },
+                            onOpen = { collection = it },
+                        )
+                        else -> key(dayJump) {
+                            DailyLogScreen(dao, startDate = dayJump?.let(LocalDate::parse)) { screen = it }
+                        }
+                    }
                 }
             }
         }
