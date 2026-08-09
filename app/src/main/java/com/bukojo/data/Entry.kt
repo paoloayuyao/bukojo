@@ -15,8 +15,7 @@ import kotlinx.coroutines.flow.Flow
 
 enum class BulletType { TASK, EVENT, NOTE }
 
-// ponytail: MIGRATED, SCHEDULED, STRUCK arrive with Phase 2's migration flow
-enum class BulletState { OPEN, DONE }
+enum class BulletState { OPEN, DONE, MIGRATED, SCHEDULED, STRUCK }
 
 @Entity(tableName = "entries")
 data class Entry(
@@ -31,6 +30,9 @@ data class Entry(
 interface EntryDao {
     @Query("SELECT * FROM entries WHERE date = :epochDay ORDER BY id")
     fun forDate(epochDay: Long): Flow<List<Entry>>
+
+    @Query("SELECT * FROM entries WHERE date BETWEEN :from AND :to ORDER BY date, id")
+    fun forRange(from: Long, to: Long): Flow<List<Entry>>
 
     @Insert suspend fun insert(entry: Entry)
     @Update suspend fun update(entry: Entry)

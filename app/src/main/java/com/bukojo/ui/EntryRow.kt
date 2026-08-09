@@ -1,0 +1,138 @@
+package com.bukojo.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import com.bukojo.data.BulletState
+import com.bukojo.data.BulletType
+import com.bukojo.data.Entry
+import com.bukojo.data.EntryDao
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+// Analog ">": the task moves forward to the nearest upcoming page.
+fun migrateTarget(entryDate: LocalDate, today: LocalDate): LocalDate =
+    maxOf(today, entryDate.plusDays(1))
+
+val Entry.glyph: String
+    get() = when (state) {
+        BulletState.DONE -> "✕"
+        BulletState.MIGRATED -> ">"
+        BulletState.SCHEDULED -> "<"
+        else -> when (type) { BulletType.TASK -> "•"; BulletType.EVENT -> "○"; BulletType.NOTE -> "–" }
+    }
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun EntryRow(entry: Entry, dao: EntryDao) {
+    var menu by remember { mutableStateOf(false) }
+    var picker by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val today = LocalDate.now()
+
+    fun moveTo(target: LocalDate, newState: BulletState) = scope.launch {
+        dao.update(entry.copy(state = newState))
+        dao.insert(entry.copy(id = 0, state = BulletState.OPEN, date = target.toEpochDay()))
+    }
+
+    val inactive = entry.state != BulletState.OPEN
+    Box {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = {
+                        if (entry.type == BulletType.TASK && (entry.state == BulletState.OPEN || entry.state == BulletState.DONE)) {
+                            scope.launch {
+                                dao.update(entry.copy(state = if (inactive) BulletState.OPEN else BulletState.DONE))
+                            }
+                        }
+                    },
+                    onLongClick = { menu = true },
+                )
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(entry.glyph, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(28.dp))
+            Text(
+                entry.text,
+                style = MaterialTheme.typography.bodyLarge,
+                textDecoration = if (entry.state == BulletState.DONE || entry.state == BulletState.STRUCK)
+                    TextDecoration.LineThrough else null,
+                color = if (inactive) MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            if (entry.state == BulletState.OPEN) {
+                if (entry.type == BulletType.TASK) {
+                    DropdownMenuItem(text = { Text("> Migrate") }, onClick = {
+                        menu = false
+                        moveTo(migrateTarget(LocalDate.ofEpochDay(entry.date), today), BulletState.MIGRATED)
+                    })
+                }
+                DropdownMenuItem(text = { Text("< Schedule…") }, onClick = { menu = false; picker = true })
+                DropdownMenuItem(text = { Text("Strike") }, onClick = {
+                    menu = false
+                    scope.launch { dao.update(entry.copy(state = BulletState.STRUCK)) }
+                })
+            } else {
+                DropdownMenuItem(text = { Text("Reopen") }, onClick = {
+                    // ponytail: reopening a migrated/scheduled entry leaves its forward copy in
+                    // place — dedupe is the user's call, same as ink on paper
+                    menu = false
+                    scope.launch { dao.update(entry.copy(state = BulletState.OPEN)) }
+                })
+            }
+            DropdownMenuItem(text = { Text("Delete") }, onClick = {
+                menu = false
+                scope.launch { dao.delete(entry) }
+            })
+        }
+    }
+    if (picker) {
+        PickDateDialog(
+            initial = today,
+            onDismiss = { picker = false },
+            onPick = { picker = false; moveTo(it, BulletState.SCHEDULED) },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PickDateDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+    val state = rememberDatePickerState(initialSelectedDateMillis = initial.toEpochDay() * 86_400_000L)
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(it / 86_400_000L)) }
+            }) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    ) { DatePicker(state) }
+}

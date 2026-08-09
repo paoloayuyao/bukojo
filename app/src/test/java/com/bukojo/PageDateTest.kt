@@ -2,6 +2,7 @@ package com.bukojo
 
 import com.bukojo.ui.PAGE_COUNT
 import com.bukojo.ui.PAGE_TODAY
+import com.bukojo.ui.migrateTarget
 import com.bukojo.ui.pageToDate
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -21,4 +22,13 @@ class PageDateTest {
         assertEquals(today.minusDays(PAGE_TODAY.toLong()), pageToDate(0, today))
         assertEquals(today.plusDays(PAGE_TODAY.toLong()), pageToDate(PAGE_COUNT - 1, today))
     }
+
+    @Test fun migrateFromPastLandsOnToday() =
+        assertEquals(today, migrateTarget(today.minusDays(6), today))
+
+    @Test fun migrateFromTodayLandsOnTomorrow() =
+        assertEquals(today.plusDays(1), migrateTarget(today, today))
+
+    @Test fun migrateFromFutureLandsOnFollowingDay() =
+        assertEquals(today.plusDays(4), migrateTarget(today.plusDays(3), today))
 }

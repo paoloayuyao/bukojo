@@ -1,17 +1,16 @@
 package com.bukojo.ui
 
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -33,9 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import com.bukojo.data.BulletState
 import com.bukojo.data.BulletType
 import com.bukojo.data.Entry
 import com.bukojo.data.EntryDao
@@ -55,9 +52,8 @@ val BulletType.glyph: String
 
 private val headerFormat = DateTimeFormatter.ofPattern("EEEE · MMM d, yyyy")
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DailyLogScreen(dao: EntryDao) {
+fun DailyLogScreen(dao: EntryDao, onMonth: () -> Unit) {
     val today = remember { LocalDate.now() }
     val pagerState = rememberPagerState(initialPage = PAGE_TODAY) { PAGE_COUNT }
     val scope = rememberCoroutineScope()
@@ -66,18 +62,19 @@ fun DailyLogScreen(dao: EntryDao) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 if (currentDate == today) "Today" else currentDate.format(headerFormat),
                 style = MaterialTheme.typography.titleLarge,
             )
+            Spacer(Modifier.weight(1f))
             if (currentDate != today) {
                 TextButton(onClick = { scope.launch { pagerState.animateScrollToPage(PAGE_TODAY) } }) {
                     Text("Today")
                 }
             }
+            TextButton(onClick = onMonth) { Text("Month") }
         }
         if (currentDate == today) {
             Text(
@@ -100,11 +97,9 @@ fun DailyLogScreen(dao: EntryDao) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DayPage(dao: EntryDao, date: LocalDate) {
     val entries by remember(date) { dao.forDate(date.toEpochDay()) }.collectAsState(emptyList())
-    val scope = rememberCoroutineScope()
 
     if (entries.isEmpty()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -112,37 +107,8 @@ private fun DayPage(dao: EntryDao, date: LocalDate) {
         }
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 4.dp)) {
-        items(entries, key = { it.id }) { entry ->
-            val done = entry.state == BulletState.DONE
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .combinedClickable(
-                        onClick = {
-                            if (entry.type == BulletType.TASK) scope.launch {
-                                dao.update(entry.copy(state = if (done) BulletState.OPEN else BulletState.DONE))
-                            }
-                        },
-                        // ponytail: long-press = delete; Phase 2 replaces this with the migrate/schedule/strike menu
-                        onLongClick = { scope.launch { dao.delete(entry) } },
-                    )
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    if (done) "✕" else entry.type.glyph,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.width(28.dp),
-                )
-                Text(
-                    entry.text,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textDecoration = if (done) TextDecoration.LineThrough else null,
-                    color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 4.dp)) {
+        items(entries, key = { it.id }) { EntryRow(it, dao) }
     }
 }
 
