@@ -58,7 +58,11 @@ interface EntryDao {
     @Query("UPDATE entries SET collection = :toName WHERE collection = :fromName")
     suspend fun renameCollection(fromName: String, toName: String)
 
+    @Query("SELECT * FROM entries ORDER BY id")
+    suspend fun all(): List<Entry>
+
     @Insert suspend fun insert(entry: Entry)
+    @Insert suspend fun insertAll(entries: List<Entry>)
     @Update suspend fun update(entry: Entry)
     @Delete suspend fun delete(entry: Entry)
 }

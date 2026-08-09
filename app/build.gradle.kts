@@ -48,4 +48,6 @@ dependencies {
     ksp(libs.room.compiler)
 
     testImplementation("junit:junit:4.13.2")
+    // real org.json for JVM tests (android.jar's copy is stubbed)
+    testImplementation("org.json:json:20240303")
 }

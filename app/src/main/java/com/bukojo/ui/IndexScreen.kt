@@ -1,5 +1,8 @@
 package com.bukojo.ui
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,12 +26,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.bukojo.data.EntryDao
+import com.bukojo.data.fromJson
+import com.bukojo.data.toJson
+import com.bukojo.data.toMarkdown
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -49,6 +60,39 @@ fun IndexScreen(
     val collections by remember { dao.collections() }.collectAsState(emptyList())
     val dates by remember { dao.journalDates() }.collectAsState(emptyList())
     val results by remember(query) { dao.search(query) }.collectAsState(emptyList())
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    fun exportTo(uri: android.net.Uri?, render: (List<com.bukojo.data.Entry>) -> String) {
+        uri ?: return
+        scope.launch(Dispatchers.IO) {
+            context.contentResolver.openOutputStream(uri)?.use {
+                it.write(render(dao.all()).toByteArray())
+            }
+        }
+    }
+
+    val exportJson = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { exportTo(it, ::toJson) }
+    val exportMd = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/markdown")
+    ) { exportTo(it, ::toMarkdown) }
+    val importJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch(Dispatchers.IO) {
+            val message = try {
+                val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+                    .decodeToString()
+                val entries = fromJson(text)
+                dao.insertAll(entries)
+                "Imported ${entries.size} entries"
+            } catch (e: Exception) {
+                "Import failed: not a bukojo backup"
+            }
+            withContext(Dispatchers.Main) { Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
+        }
+    }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(
@@ -85,6 +129,16 @@ fun IndexScreen(
                             "${entryDates.size}",
                             onClick = { onOpenDay(month.atDay(1)) },
                         )
+                    }
+                }
+                item { SectionHeader("Backup") }
+                item {
+                    val stamp = LocalDate.now().toString()
+                    Row(Modifier.padding(horizontal = 8.dp)) {
+                        TextButton(onClick = { exportJson.launch("bukojo-$stamp.json") }) { Text("Export JSON") }
+                        TextButton(onClick = { exportMd.launch("bukojo-$stamp.md") }) { Text("Export Markdown") }
+                        // import only ever adds entries — it cannot overwrite or delete
+                        TextButton(onClick = { importJson.launch(arrayOf("application/json")) }) { Text("Import") }
                     }
                 }
             }
