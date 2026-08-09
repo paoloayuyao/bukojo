@@ -12,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
+import androidx.lifecycle.lifecycleScope
+import com.bukojo.billing.BillingManager
 import com.bukojo.data.BukojoDb
 import com.bukojo.ui.CollectionDetailScreen
 import com.bukojo.ui.CollectionsScreen
@@ -19,11 +21,21 @@ import com.bukojo.ui.DailyLogScreen
 import com.bukojo.ui.FutureLogScreen
 import com.bukojo.ui.IndexScreen
 import com.bukojo.ui.MonthlyLogScreen
+import com.bukojo.ui.TipJarScreen
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
+    private lateinit var billing: BillingManager
+
+    override fun onDestroy() {
+        billing.end()
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        billing = BillingManager(this, lifecycleScope)
+        billing.start()
         // ponytail: no ViewModel/DI — DAO straight into Compose; add a ViewModel when a screen
         // needs state that outlives its composition
         val dao = BukojoDb.get(this).entries()
@@ -41,6 +53,7 @@ class MainActivity : ComponentActivity() {
                             onBack = { screen = "daily" },
                             onOpenDay = { dayJump = it.toString(); screen = "daily" },
                         )
+                        screen == "tips" -> TipJarScreen(billing, this, onBack = { screen = "daily" })
                         screen == "index" -> IndexScreen(
                             dao,
                             onBack = { screen = "daily" },

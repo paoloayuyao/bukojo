@@ -7,6 +7,8 @@ lifecycle = "2.8.7"
 navigation = "2.8.5"
 room = "2.6.1"
 ksp = "2.1.0-1.0.29"
+# ponytail: 9.x needs Kotlin 2.3 metadata; 8.x has the same API shapes — bump with next Kotlin upgrade
+billing = "8.0.0"
 
 [libraries]
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -20,6 +22,7 @@ navigation-compose = { group = "androidx.navigation", name = "navigation-compose
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

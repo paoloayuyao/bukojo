@@ -46,6 +46,7 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
+    implementation(libs.billing.ktx)
 
     testImplementation("junit:junit:4.13.2")
     // real org.json for JVM tests (android.jar's copy is stubbed)
