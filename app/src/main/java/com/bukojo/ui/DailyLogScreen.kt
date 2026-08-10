@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -39,8 +40,13 @@ import androidx.compose.ui.unit.dp
 import com.bukojo.data.BulletType
 import com.bukojo.data.Entry
 import com.bukojo.data.EntryDao
+import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 // Pager page N maps to a fixed date so page/date math is stable across recompositions.
@@ -114,15 +120,89 @@ fun DailyLogScreen(dao: EntryDao, startDate: LocalDate? = null, onNav: (String) 
 @Composable
 private fun DayPage(dao: EntryDao, date: LocalDate) {
     val entries by remember(date) { dao.forDate(date.toEpochDay()) }.collectAsState(emptyList())
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs = remember { context.getSharedPreferences("bukojo", Context.MODE_PRIVATE) }
+    var dismissedDay by remember { mutableStateOf(prefs.getLong("reflectionDay", -1)) }
+
+    // Analog PM reflection: a gentle nudge on today's page in the evening, once per day.
+    val showReflection = date == LocalDate.now() &&
+        LocalTime.now().hour >= 20 &&
+        dismissedDay != date.toEpochDay()
+
+    fun settleReflection() {
+        prefs.edit().putLong("reflectionDay", date.toEpochDay()).apply()
+        dismissedDay = date.toEpochDay()
+    }
 
     if (entries.isEmpty()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Nothing logged", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (showReflection) {
+                Spacer(Modifier.height(24.dp))
+                ReflectionCard(
+                    onSave = { text ->
+                        scope.launch { dao.insert(Entry(text = text, type = BulletType.NOTE, date = date.toEpochDay())) }
+                        settleReflection()
+                    },
+                    onDismiss = ::settleReflection,
+                )
+            }
         }
         return
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 4.dp)) {
         items(entries, key = { it.id }) { EntryRow(it, dao) }
+        if (showReflection) {
+            item {
+                ReflectionCard(
+                    onSave = { text ->
+                        scope.launch { dao.insert(Entry(text = text, type = BulletType.NOTE, date = date.toEpochDay())) }
+                        settleReflection()
+                    },
+                    onDismiss = ::settleReflection,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReflectionCard(onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var writing by remember { mutableStateOf(false) }
+
+    Text(
+        "🌙  Evening reflection — what mattered today?",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .clickable { writing = true }
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+    )
+
+    if (writing) {
+        var text by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { writing = false },
+            title = { Text("Evening reflection") },
+            text = {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    placeholder = { Text("What mattered today?") },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val trimmed = text.trim()
+                    if (trimmed.isNotEmpty()) onSave(trimmed)
+                    writing = false
+                }) { Text("Save as note") }
+            },
+            dismissButton = {
+                TextButton(onClick = { writing = false; onDismiss() }) { Text("Not tonight") }
+            },
+        )
     }
 }
 

@@ -61,6 +61,13 @@ interface EntryDao {
     @Query("SELECT * FROM entries ORDER BY id")
     suspend fun all(): List<Entry>
 
+    @Query(
+        "SELECT * FROM entries WHERE date = :epochDay AND collection IS NULL " +
+            "AND type = 'TASK' AND state = 'OPEN' " +
+            "ORDER BY CASE WHEN signifier = '*' THEN 0 ELSE 1 END, id"
+    )
+    suspend fun openTasksOn(epochDay: Long): List<Entry>
+
     @Insert suspend fun insert(entry: Entry)
     @Insert suspend fun insertAll(entries: List<Entry>)
     @Update suspend fun update(entry: Entry)

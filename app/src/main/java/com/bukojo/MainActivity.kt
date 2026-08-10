@@ -12,9 +12,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
+import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
 import com.bukojo.billing.BillingManager
 import com.bukojo.data.BukojoDb
+import com.bukojo.widget.TodayWidget
+import kotlinx.coroutines.launch
 import com.bukojo.ui.CollectionDetailScreen
 import com.bukojo.ui.CollectionsScreen
 import com.bukojo.ui.DailyLogScreen
@@ -30,6 +33,12 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         billing.end()
         super.onDestroy()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // refresh the home-screen widget with whatever changed this session
+        lifecycleScope.launch { TodayWidget().updateAll(this@MainActivity) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
