@@ -21,7 +21,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import androidx.compose.ui.graphics.Color
 
 // Pager page N maps to a fixed date so page/date math is stable across recompositions.
 const val PAGE_TODAY = 3650
@@ -137,7 +139,9 @@ private fun DayPage(dao: EntryDao, date: LocalDate) {
 
     if (entries.isEmpty()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Nothing logged", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("A clean page.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(4.dp))
+            Text("Tap below to start the day.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (showReflection) {
                 Spacer(Modifier.height(24.dp))
                 ReflectionCard(
@@ -228,12 +232,19 @@ fun InputRow(onAdd: (String, BulletType) -> Unit) {
         }) {
             Text(type.glyph, style = MaterialTheme.typography.titleLarge)
         }
-        OutlinedTextField(
+        TextField(
             value = text,
             onValueChange = { text = it },
             modifier = Modifier.weight(1f),
             placeholder = { Text(type.name.lowercase().replaceFirstChar { it.uppercase() }) },
             singleLine = true,
+            shape = MaterialTheme.shapes.small,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
         )

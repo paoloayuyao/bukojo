@@ -32,6 +32,10 @@ import com.bukojo.data.Entry
 import com.bukojo.data.EntryDao
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.graphics.Color
+import com.bukojo.ui.theme.Amber
+import com.bukojo.ui.theme.AmberD
 
 // Analog ">": the task moves forward to the nearest upcoming page.
 fun migrateTarget(entryDate: LocalDate, today: LocalDate): LocalDate =
@@ -44,6 +48,23 @@ val Entry.glyph: String
         BulletState.SCHEDULED -> "<"
         else -> when (type) { BulletType.TASK -> "•"; BulletType.EVENT -> "○"; BulletType.NOTE -> "–" }
     }
+
+// Analog-faithful tint: task = ink, event = sage, note = muted, closed/in-transit = faded.
+// Maps onto M3 slots so it flips for dark mode for free.
+@Composable
+private fun bulletColor(entry: Entry): Color = when {
+    entry.state != BulletState.OPEN -> MaterialTheme.colorScheme.onSurfaceVariant
+    entry.type == BulletType.EVENT -> MaterialTheme.colorScheme.tertiary
+    entry.type == BulletType.NOTE -> MaterialTheme.colorScheme.secondary
+    else -> MaterialTheme.colorScheme.onSurface
+}
+
+@Composable
+private fun signifierColor(s: String?): Color = when (s) {
+    "*" -> MaterialTheme.colorScheme.primary                 // priority → terracotta
+    "!" -> if (isSystemInDarkTheme()) AmberD else Amber      // inspiration → warm amber
+    else -> Color.Transparent
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -74,16 +95,16 @@ fun EntryRow(entry: Entry, dao: EntryDao) {
                     },
                     onLongClick = { menu = true },
                 )
-                .padding(start = (20 + entry.indent * 24).dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = (20 + entry.indent * 24).dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 entry.signifier ?: "",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = signifierColor(entry.signifier),
                 modifier = Modifier.width(18.dp),
             )
-            Text(entry.glyph, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(28.dp))
+            Text(entry.glyph, style = MaterialTheme.typography.titleMedium, color = bulletColor(entry), modifier = Modifier.width(28.dp))
             Text(
                 entry.text,
                 style = MaterialTheme.typography.bodyLarge,
