@@ -1,6 +1,7 @@
 package com.bukojo.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,10 +48,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import android.content.Context
+import com.bukojo.R
 import com.bukojo.data.BulletType
 import com.bukojo.data.Entry
 import com.bukojo.data.EntryDao
@@ -170,6 +174,9 @@ private fun DayPage(dao: EntryDao, date: LocalDate) {
         shadowElevation = 2.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
+        Box(Modifier.fillMaxSize()) {
+        // Faint themed page backdrop (Bloom, etc.) ghosted behind the dotted page.
+        PageBackdrop(Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().drawBehind {
             // Dense square dot grid. Columns centered (even side margins). Rows are 2 gaps tall
             // (ROW_H) and the grid is phased so a dot row lands on each text line's top and
@@ -222,6 +229,7 @@ private fun DayPage(dao: EntryDao, date: LocalDate) {
                     }
                 }
             }
+        }
         }
         }
     }

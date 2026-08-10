@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import com.bukojo.ui.PageBackdrop
 import com.bukojo.ui.theme.BukojoTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
@@ -12,6 +14,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import com.bukojo.ui.theme.LocalBukoTheme
+import com.bukojo.ui.theme.ThemePrefs
+import com.bukojo.ui.theme.bukoThemeOf
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
 import com.bukojo.billing.BillingManager
@@ -49,12 +56,19 @@ class MainActivity : ComponentActivity() {
         // needs state that outlives its composition
         val dao = BukojoDb.get(this).entries()
         setContent {
+            val context = LocalContext.current
+            var themeId by rememberSaveable { mutableStateOf(ThemePrefs.get(context)) }
+            CompositionLocalProvider(LocalBukoTheme provides bukoThemeOf(themeId)) {
             BukojoTheme {
                 Surface(Modifier.fillMaxSize()) {
                     // ponytail: string routing — navigation-compose when back-stack or deep links matter
                     var screen by rememberSaveable { mutableStateOf("daily") }
                     var collection by rememberSaveable { mutableStateOf<String?>(null) }
                     var dayJump by rememberSaveable { mutableStateOf<String?>(null) }
+                    Box(Modifier.fillMaxSize()) {
+                    // Detail screens sit on the themed page backdrop (lighter than the Daily
+                    // page-card, which paints its own inside the card).
+                    if (screen != "daily") PageBackdrop(Modifier.fillMaxSize(), alpha = 0.18f)
                     when {
                         screen == "month" -> MonthlyLogScreen(dao, onBack = { screen = "daily" })
                         screen == "future" -> FutureLogScreen(
@@ -62,7 +76,7 @@ class MainActivity : ComponentActivity() {
                             onBack = { screen = "daily" },
                             onOpenDay = { dayJump = it.toString(); screen = "daily" },
                         )
-                        screen == "tips" -> TipJarScreen(billing, this, onBack = { screen = "daily" })
+                        screen == "tips" -> TipJarScreen(billing, this@MainActivity, onBack = { screen = "daily" })
                         screen == "index" -> IndexScreen(
                             dao,
                             onBack = { screen = "daily" },
@@ -84,7 +98,9 @@ class MainActivity : ComponentActivity() {
                             DailyLogScreen(dao, startDate = dayJump?.let(LocalDate::parse)) { screen = it }
                         }
                     }
+                    }
                 }
+            }
             }
         }
     }

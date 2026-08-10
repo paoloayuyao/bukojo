@@ -1,5 +1,7 @@
 package com.bukojo.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +15,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.bukojo.ui.theme.LocalBukoTheme
 
 // A consistent screen header across the nav/detail screens: back link, title, an
 // optional trailing action, and a hairline "page rule" underneath.
@@ -48,4 +53,21 @@ fun Kicker(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.tertiary,
         modifier = modifier.padding(start = 20.dp, top = 22.dp, bottom = 6.dp),
     )
+}
+
+// Faint page backdrop for the active theme — picks the light or dark art automatically,
+// and draws nothing for the "plain" theme (null backdrop). Reusable on every screen.
+@Composable
+fun PageBackdrop(modifier: Modifier = Modifier, alpha: Float = 0.35f) {
+    val theme = LocalBukoTheme.current
+    val res = if (isSystemInDarkTheme()) theme.darkBackdrop else theme.lightBackdrop
+    if (res != null) {
+        Image(
+            painter = painterResource(res),
+            contentDescription = null,
+            modifier = modifier,
+            contentScale = ContentScale.Crop,
+            alpha = alpha,
+        )
+    }
 }
