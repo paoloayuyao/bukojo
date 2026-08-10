@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -63,7 +64,7 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onBack) { Text("‹ Days") }
@@ -72,6 +73,10 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
             Text(month.atDay(1).format(monthFormat), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { monthStr = month.plusMonths(1).toString() }) { Text("›") }
         }
+        HorizontalDivider(
+            Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            color = MaterialTheme.colorScheme.outline,
+        )
 
         LazyColumn(Modifier.weight(1f)) {
             items((1..month.lengthOfMonth()).toList(), key = { it }) { day ->
@@ -100,7 +105,7 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Tasks", style = MaterialTheme.typography.titleMedium)
+                    Text("TASKS", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
                     TextButton(onClick = { reviewing = true }) { Text("Review month") }
                 }
             }

@@ -18,6 +18,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.bukojo.data.Entry
@@ -51,14 +55,7 @@ fun CollectionsScreen(dao: EntryDao, onBack: () -> Unit, onOpen: (String) -> Uni
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onBack) { Text("‹ Days") }
-            Spacer(Modifier.width(8.dp))
-            Text("Collections", style = MaterialTheme.typography.titleLarge)
-        }
+        ScreenHeader("Collections", onBack)
         LazyColumn(Modifier.weight(1f)) {
             if (names.isEmpty()) {
                 item {
@@ -81,20 +78,30 @@ fun CollectionsScreen(dao: EntryDao, onBack: () -> Unit, onOpen: (String) -> Uni
             }
         }
         // ponytail: a collection exists once it has an entry — no empty-collection bookkeeping
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = newName,
-                onValueChange = { newName = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("New collection") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { create() }),
-            )
-            TextButton(onClick = { create() }) { Text("Create") }
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("New collection") },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.small,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { create() }),
+                )
+                Spacer(Modifier.width(4.dp))
+                TextButton(onClick = { create() }) { Text("Create") }
+            }
         }
     }
 }
@@ -106,12 +113,7 @@ fun CollectionDetailScreen(name: String, dao: EntryDao, onBack: () -> Unit, onRe
     var renaming by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onBack) { Text("‹") }
-            Text(name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+        ScreenHeader(name, onBack, backLabel = "‹") {
             TextButton(onClick = { renaming = true }) { Text("Rename") }
         }
         LazyColumn(Modifier.weight(1f)) {

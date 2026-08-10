@@ -39,22 +39,11 @@ fun FutureLogScreen(dao: EntryDao, onBack: () -> Unit, onOpenDay: (LocalDate) ->
     }.collectAsState(emptyList())
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onBack) { Text("‹ Days") }
-            Spacer(Modifier.width(8.dp))
-            Text("Future log", style = MaterialTheme.typography.titleLarge)
-        }
+        ScreenHeader("Future log", onBack)
         LazyColumn(Modifier.fillMaxSize()) {
             months.forEach { month ->
                 item(key = month.toString()) {
-                    Text(
-                        month.atDay(1).format(monthFormat),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp),
-                    )
+                    Kicker(month.atDay(1).format(monthFormat))
                 }
                 val monthEntries = entries.filter {
                     YearMonth.from(LocalDate.ofEpochDay(it.date)) == month
