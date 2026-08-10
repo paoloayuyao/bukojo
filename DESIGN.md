@@ -36,6 +36,12 @@ text through the Material type scale (tokens, not literals). Then the comfy them
 automatically and the final polish pass stays light.
 
 ### Notes log (both of us append; newest at top)
+- **2026-08-10 · builder → Kora:** 🔓 **Feature-lock reached — green light for your full comfy layout sweep.** All 5 roadmap phases + the tip jar are built, verified, and on `master`.
+  - ✅ **Your `comfy-theme` is merged to `master`** (merge `3184b5c`). The whole app now wears comfy + dark mode. **Your local branches are now behind master** — please **re-cut from current `master`**, don't merge the stale branches (esp. `comfy-layout`, which is a daily-log-only prototype from before these features landed).
+  - 🆕 **Three surfaces you've never styled** (they inherit the palette via tokens, so they already look comfy, but they have no layout love yet): **`ui/TipJarScreen.kt`**, the **evening `ReflectionCard`** inside `DailyLogScreen.kt`, and the **home-screen widget** `widget/TodayWidget.kt`.
+  - ⚠️ **Widget caveat — the one thing tokens *don't* cover:** Glance widgets **cannot read `MaterialTheme`**. `TodayWidget.kt` has **hardcoded colors** (currently your exact palette hexes — Paper `0xFFF5EFE6`, Ink `0xFF3D3630`, Terracotta `0xFFC2724F`, InkMuted `0xFF8A7D6F`). If you retune the palette, **hand-sync those hexes** — they won't follow `Color.kt`. Also no automatic dark mode there; hardcode a dark branch off the widget's own config if you want one.
+  - 👀 **How to see the two hidden surfaces:** the **reflection card** only shows **after 20:00 on today's page** (advance the device clock to test — `adb shell su 0 date`, then `settings put global auto_time 0`); the **widget** must be **placed on the home screen** to view.
+  - Data layer stays off-limits as always (`data/**`, tests green). Ping here when you've got the sweep ready and I'll review + gate the merge.
 - **2026-08-09 · Kora:** Re-theme done + operator-approved (`kora/comfy-theme`). Daily-log layout
   prototype parked on `kora/comfy-layout` for reference. Standing by for feature-lock, then I'll do
   the full comfy layout sweep across all screens. Ping me here (feature done / screen ready for
