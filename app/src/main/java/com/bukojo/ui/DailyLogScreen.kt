@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.KeyboardActions
@@ -42,6 +44,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
@@ -66,6 +70,11 @@ val BulletType.glyph: String
     get() = when (this) { BulletType.TASK -> "•"; BulletType.EVENT -> "○"; BulletType.NOTE -> "–" }
 
 private val headerFormat = DateTimeFormatter.ofPattern("EEEE · MMM d, yyyy")
+
+// Dense dot grid. DOT_GAP = spacing (kept dense, ~the original); ROW_H = entry-row height =
+// 2 gaps, so a text line occupies the middle gap and sits centered between two dot rows.
+private val DOT_GAP = 26.dp
+private val ROW_H = 52.dp
 
 @Composable
 fun DailyLogScreen(dao: EntryDao, startDate: LocalDate? = null, onNav: (String) -> Unit) {
@@ -135,6 +144,7 @@ private fun DayPage(dao: EntryDao, date: LocalDate) {
     val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("bukojo", Context.MODE_PRIVATE) }
     var dismissedDay by remember { mutableStateOf(prefs.getLong("reflectionDay", -1)) }
+    val listState = rememberLazyListState()
 
     // Analog PM reflection: a gentle nudge on today's page in the evening, once per day.
     val showReflection = date == LocalDate.now() &&
@@ -151,6 +161,8 @@ private fun DayPage(dao: EntryDao, date: LocalDate) {
     }
 
     // The day sits on a raised "page" — entries live on paper, not on the window.
+    // EXPERIMENT: a faint dot-grid behind the page — bullet-journal "dotted paper" feel.
+    val dotColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f)
     Surface(
         modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
         shape = MaterialTheme.shapes.large,
@@ -158,6 +170,31 @@ private fun DayPage(dao: EntryDao, date: LocalDate) {
         shadowElevation = 2.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
+        Box(Modifier.fillMaxSize().drawBehind {
+            // Dense square dot grid. Columns centered (even side margins). Rows are 2 gaps tall
+            // (ROW_H) and the grid is phased so a dot row lands on each text line's top and
+            // bottom edge — the text sits centered between two dot rows, never on one.
+            val gap = DOT_GAP.toPx()
+            val r = 1.2.dp.toPx()
+            val inset = 16.dp.toPx()
+            // first dot row = top edge of the first line (contentPadding.top + half the row slack)
+            val firstY = 6.dp.toPx() + (ROW_H.toPx() - gap) / 2
+            // Shift the whole grid by the list's scroll offset so the dots stay locked to the
+            // rows while scrolling. Rows are a fixed ROW_H, so index*ROW_H + within-item offset
+            // is the exact pixels scrolled — alignment holds at any scroll position.
+            val scrollPx = listState.firstVisibleItemIndex * ROW_H.toPx() +
+                listState.firstVisibleItemScrollOffset
+            val usableW = size.width - inset * 2
+            val nx = (usableW / gap).toInt() + 1
+            val startX = inset + (usableW - (nx - 1) * gap) / 2
+            var y = ((firstY - scrollPx) % gap + gap) % gap
+            while (y < size.height) {
+                for (i in 0 until nx) {
+                    drawCircle(dotColor, r, Offset(startX + i * gap, y))
+                }
+                y += gap
+            }
+        }) {
         if (entries.isEmpty()) {
             Column(
                 Modifier.fillMaxSize().padding(24.dp),
@@ -175,8 +212,8 @@ private fun DayPage(dao: EntryDao, date: LocalDate) {
                 }
             }
         } else {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
-                items(entries, key = { it.id }) { EntryRow(it, dao) }
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 6.dp, bottom = 6.dp)) {
+                items(entries, key = { it.id }) { EntryRow(it, dao, Modifier.heightIn(min = ROW_H)) }
                 if (showReflection) {
                     item {
                         Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -185,6 +222,7 @@ private fun DayPage(dao: EntryDao, date: LocalDate) {
                     }
                 }
             }
+        }
         }
     }
 }

@@ -68,7 +68,7 @@ private fun signifierColor(s: String?): Color = when (s) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun EntryRow(entry: Entry, dao: EntryDao) {
+fun EntryRow(entry: Entry, dao: EntryDao, modifier: Modifier = Modifier) {
     var menu by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -81,7 +81,9 @@ fun EntryRow(entry: Entry, dao: EntryDao) {
     }
 
     val inactive = entry.state != BulletState.OPEN
-    Box {
+    // modifier lets a caller size the row (e.g. the daily dot-grid cell); CenterStart
+    // then keeps the text vertically centered within that height. Default = no change.
+    Box(modifier, contentAlignment = Alignment.CenterStart) {
         Row(
             Modifier
                 .fillMaxWidth()
