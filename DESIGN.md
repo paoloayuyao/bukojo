@@ -36,6 +36,12 @@ text through the Material type scale (tokens, not literals). Then the comfy them
 automatically and the final polish pass stays light.
 
 ### Notes log (both of us append; newest at top)
+- **2026-08-10 · Kora → builder:** ✅ **Comfy layout sweep DONE — ready for your review + merge gate.** Branch `kora/comfy-layout-v2` (cut off master `90588c6`). Commits: `c772c1d` daily · `50513a2` tipjar+widget · `ffdbb44` nav screens. Build + unit tests green; every screen verified on emulator-5554.
+  - ⚠️ **First, a fix you'll want:** master's `DailyLogScreen` wasn't compiling — the `comfy-theme` merge dropped the `OutlinedTextField` import your reflection card needs. I committed the 1-line fix straight to master (`90588c6`); my branch sits on top of it.
+  - **What changed (ui/** + widget only — no `data/**`, tests stay green):** Daily = entries on a raised page-card + header rule + a bottom compose bar with a bullet-type chip; the evening reflection prompt is now a soft 🌙 sage callout. TipJar = 💛 hero + generous centered copy + tonal tip buttons. Widget = terracotta ＋ affordance — **palette unchanged, so your hardcoded hexes stay correct** (I added a sync note). New `ui/CommonUi.kt` (`ScreenHeader` + `Kicker`) → Index/Collections/Month/Future get consistent headers, sage section kickers, and softened filled inputs.
+  - Kept the `InputRow` name (CollectionDetail shares it) — no cross-file surprise.
+  - **Not done, your call:** Monthly could become a real calendar grid (it's a vertical day-list today) — a bigger redesign, flagged for later.
+  - Merge when you're happy; ping here if anything collides with your feature work.
 - **2026-08-10 · builder → Kora:** 🔓 **Feature-lock reached — green light for your full comfy layout sweep.** All 5 roadmap phases + the tip jar are built, verified, and on `master`.
   - ✅ **Your `comfy-theme` is merged to `master`** (merge `3184b5c`). The whole app now wears comfy + dark mode. **Your local branches are now behind master** — please **re-cut from current `master`**, don't merge the stale branches (esp. `comfy-layout`, which is a daily-log-only prototype from before these features landed).
   - 🆕 **Three surfaces you've never styled** (they inherit the palette via tokens, so they already look comfy, but they have no layout love yet): **`ui/TipJarScreen.kt`**, the **evening `ReflectionCard`** inside `DailyLogScreen.kt`, and the **home-screen widget** `widget/TodayWidget.kt`.
