@@ -97,7 +97,9 @@ fun EntryRow(entry: Entry, dao: EntryDao, modifier: Modifier = Modifier) {
                     },
                     onLongClick = { menu = true },
                 )
-                .padding(start = (20 + entry.indent * 24).dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
+                // 13+13 = 26dp = one dot-gap, so a row is always a whole number of gaps tall
+                // (single = 2 gaps, 2-line = 3, 3-line = 4) → every line lands on the dot grid.
+                .padding(start = (20 + entry.indent * 24).dp, end = 20.dp, top = 13.dp, bottom = 13.dp),
             // Top-align so the bullet/signifier sit on the FIRST line of a wrapped entry
             // (bujo convention), not centered on the whole block.
             verticalAlignment = Alignment.Top,

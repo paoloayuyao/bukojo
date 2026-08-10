@@ -177,17 +177,17 @@ private fun DayPage(dao: EntryDao, date: LocalDate) {
             val gap = DOT_GAP.toPx()
             val r = 1.2.dp.toPx()
             val inset = 16.dp.toPx()
-            // first dot row = top edge of the first line (contentPadding.top + half the row slack)
-            val firstY = 6.dp.toPx() + (ROW_H.toPx() - gap) / 2
-            // Shift the whole grid by the list's scroll offset so the dots stay locked to the
-            // rows while scrolling. Rows are a fixed ROW_H, so index*ROW_H + within-item offset
-            // is the exact pixels scrolled — alignment holds at any scroll position.
-            val scrollPx = listState.firstVisibleItemIndex * ROW_H.toPx() +
-                listState.firstVisibleItemScrollOffset
+            val textPad = 13.dp.toPx()   // must match EntryRow's vertical padding
+            // Anchor the grid to the ACTUAL top of the first visible row (+ its text padding),
+            // then tile by the gap. Every row is a whole number of gaps tall, so a dot row lands
+            // on every line's top/bottom edge — robust to wrapped rows and any scroll offset.
+            val firstTop = listState.layoutInfo.visibleItemsInfo.firstOrNull()?.offset?.toFloat()
+                ?: (6.dp.toPx())
+            val anchor = firstTop + textPad
             val usableW = size.width - inset * 2
             val nx = (usableW / gap).toInt() + 1
             val startX = inset + (usableW - (nx - 1) * gap) / 2
-            var y = ((firstY - scrollPx) % gap + gap) % gap
+            var y = (anchor % gap + gap) % gap
             while (y < size.height) {
                 for (i in 0 until nx) {
                     drawCircle(dotColor, r, Offset(startX + i * gap, y))
