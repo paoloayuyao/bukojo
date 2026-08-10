@@ -31,6 +31,7 @@ import com.bukojo.ui.DailyLogScreen
 import com.bukojo.ui.FutureLogScreen
 import com.bukojo.ui.IndexScreen
 import com.bukojo.ui.MonthlyLogScreen
+import com.bukojo.ui.ThemesScreen
 import com.bukojo.ui.TipJarScreen
 import java.time.LocalDate
 
@@ -77,6 +78,11 @@ class MainActivity : ComponentActivity() {
                             onOpenDay = { dayJump = it.toString(); screen = "daily" },
                         )
                         screen == "tips" -> TipJarScreen(billing, this@MainActivity, onBack = { screen = "daily" })
+                        screen == "themes" -> ThemesScreen(
+                            current = themeId,
+                            onBack = { screen = "daily" },
+                            onSelect = { themeId = it; ThemePrefs.set(context, it) },
+                        )
                         screen == "index" -> IndexScreen(
                             dao,
                             onBack = { screen = "daily" },
