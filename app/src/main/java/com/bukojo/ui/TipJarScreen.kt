@@ -1,6 +1,7 @@
 package com.bukojo.ui
 
 import android.app.Activity
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -25,8 +27,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.bukojo.R
 import com.bukojo.billing.BillingManager
 
 @Composable
@@ -56,7 +60,13 @@ fun TipJarScreen(billing: BillingManager, activity: Activity, onBack: () -> Unit
                 .padding(horizontal = 28.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("💛", style = MaterialTheme.typography.displaySmall)
+            // Hand-painted watercolor heart (Grok Imagine), keyed to transparency so it sits on
+            // either the light paper or the dark page. Matches the Bloom botanical palette.
+            Image(
+                painter = painterResource(R.drawable.tip_heart),
+                contentDescription = null,
+                modifier = Modifier.size(84.dp),
+            )
             Spacer(Modifier.height(20.dp))
             Text(
                 "bukojo is free, and always will be.",
