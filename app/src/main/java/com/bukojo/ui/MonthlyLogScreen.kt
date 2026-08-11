@@ -34,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bukojo.data.BulletState
@@ -178,7 +179,7 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                         )
                     } else {
-                        TaskPanel(elevated = true) {
+                        TaskPanel {
                             openTasks.forEach { EntryRow(it, dao) }
                         }
                     }
@@ -203,7 +204,7 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
                     }
                     if (showHandled) {
                         item {
-                            TaskPanel(elevated = false) {
+                            TaskPanel {
                                 handledTasks.forEach { EntryRow(it, dao) }
                             }
                         }
@@ -290,16 +291,16 @@ private fun ReviewFlow(tasks: List<Entry>, dao: EntryDao, month: YearMonth, onDo
     }
 }
 
-// A card that groups a set of task rows so open vs handled read as separate surfaces.
-// The rows bring their own inset, so the panel just supplies the card. Handled = flatter.
+// A bordered, transparent-filled card that groups a set of task rows so open vs handled
+// read as separate outlines while the themed page backdrop shows through. The rows bring
+// their own inset, so the panel just supplies the border.
 @Composable
-private fun TaskPanel(elevated: Boolean, content: @Composable ColumnScope.() -> Unit) {
+private fun TaskPanel(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        color = Color.Transparent,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        shadowElevation = if (elevated) 1.dp else 0.dp,
     ) {
         Column(content = content)
     }
