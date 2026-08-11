@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bukojo.data.BulletState
 import com.bukojo.data.BulletType
@@ -115,12 +116,26 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
                         modifier = Modifier.width(48.dp),
                     )
                     if (hasEvents) {
-                        Text(
-                            events.joinToString("; ") { it.text },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                        )
+                        // Show the first event; a muted "+N" stands in for the rest so a busy
+                        // day never clips silently. Tap into the day for the full list.
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                events.first().text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (events.size > 1) {
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "+${events.size - 1}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
             }
