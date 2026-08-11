@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bukojo.data.BulletState
 import com.bukojo.data.BulletType
@@ -81,23 +82,42 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
         )
 
         LazyColumn(Modifier.weight(1f)) {
+            val today = LocalDate.now()
             items((1..month.lengthOfMonth()).toList(), key = { it }) { day ->
                 val date = month.atDay(day)
                 val events = entries.filter {
                     it.date == date.toEpochDay() && it.type == BulletType.EVENT && it.state != BulletState.STRUCK
                 }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 3.dp)) {
+                val hasEvents = events.isNotEmpty()
+                val isToday = date == today
+                // Empty days recede to a faint ledger; days with events (and today) carry weight.
+                val labelColor = when {
+                    isToday -> MaterialTheme.colorScheme.primary
+                    hasEvents -> MaterialTheme.colorScheme.onSurface
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(
+                        horizontal = 20.dp,
+                        vertical = if (hasEvents || isToday) 5.dp else 1.5.dp,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         "$day ${date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault())}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = labelColor,
+                        fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier.width(48.dp),
                     )
-                    Text(
-                        events.joinToString("; ") { it.text },
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                    )
+                    if (hasEvents) {
+                        Text(
+                            events.joinToString("; ") { it.text },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
             item { Spacer(Modifier.height(16.dp)) }
@@ -113,7 +133,7 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("TASKS", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
-                    OutlinedButton(onClick = { reviewing = true }) {
+                    TextButton(onClick = { reviewing = true }) {
                         Text(if (openTasks.isEmpty()) "Review month" else "Review ${openTasks.size} open ›")
                     }
                 }
