@@ -11,13 +11,14 @@ import com.bukojo.R
 data class BukoTheme(
     val id: String,
     val name: String,
+    val blurb: String,         // one-line descriptor shown under the name in the picker
     val lightBackdrop: Int?,   // drawable res, or null for plain dotted paper
     val darkBackdrop: Int?,
 )
 
 val BUKO_THEMES: List<BukoTheme> = listOf(
-    BukoTheme("plain", "Plain paper", null, null),
-    BukoTheme("bloom", "Light Bloom", R.drawable.page_backdrop, R.drawable.page_backdrop_dark),
+    BukoTheme("plain", "Plain paper", "Just the dot grid — nothing behind your words.", null, null),
+    BukoTheme("bloom", "Light Bloom", "Watercolor botanicals, ghosted faint behind the page.", R.drawable.page_backdrop, R.drawable.page_backdrop_dark),
 )
 
 const val DEFAULT_THEME_ID = "bloom"

@@ -1,6 +1,7 @@
 package com.bukojo.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -65,6 +67,7 @@ private fun ThemeRow(theme: BukoTheme, selected: Boolean, onClick: () -> Unit) {
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             // a little page preview
+            val dotColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f)
             Box(
                 Modifier
                     .size(46.dp, 60.dp)
@@ -72,17 +75,38 @@ private fun ThemeRow(theme: BukoTheme, selected: Boolean, onClick: () -> Unit) {
                     .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                     .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small),
             ) {
-                theme.lightBackdrop?.let {
+                if (theme.lightBackdrop != null) {
                     Image(
-                        painter = painterResource(it),
+                        painter = painterResource(theme.lightBackdrop),
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                     )
+                } else {
+                    // plain = dotted paper: hint the dot grid so the preview isn't a blank box
+                    Canvas(Modifier.fillMaxSize()) {
+                        val gap = 7.dp.toPx()
+                        var y = gap
+                        while (y < size.height) {
+                            var x = gap
+                            while (x < size.width) {
+                                drawCircle(dotColor, radius = 0.9.dp.toPx(), center = Offset(x, y))
+                                x += gap
+                            }
+                            y += gap
+                        }
+                    }
                 }
             }
             Spacer(Modifier.width(14.dp))
-            Text(theme.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(theme.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    theme.blurb,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (selected) {
                 Text("✓", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             }

@@ -60,14 +60,17 @@ fun Kicker(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun PageBackdrop(modifier: Modifier = Modifier, alpha: Float = 0.35f) {
     val theme = LocalBukoTheme.current
-    val res = if (isSystemInDarkTheme()) theme.darkBackdrop else theme.lightBackdrop
+    val dark = isSystemInDarkTheme()
+    val res = if (dark) theme.darkBackdrop else theme.lightBackdrop
     if (res != null) {
         Image(
             painter = painterResource(res),
             contentDescription = null,
             modifier = modifier,
             contentScale = ContentScale.Crop,
-            alpha = alpha,
+            // Dark Bloom reads louder against a near-black page — ghost it a touch fainter so it
+            // stays a whisper. ponytail: 0.72 multiplier, eyeball on-device and tune if needed.
+            alpha = if (dark) alpha * 0.72f else alpha,
         )
     }
 }
