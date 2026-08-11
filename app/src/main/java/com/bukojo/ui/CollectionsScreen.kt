@@ -1,8 +1,11 @@
 package com.bukojo.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -33,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -67,14 +72,7 @@ fun CollectionsScreen(dao: EntryDao, onBack: () -> Unit, onOpen: (String) -> Uni
                 }
             }
             items(names, key = { it }) { name ->
-                Text(
-                    name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpen(name) }
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                )
+                CollectionRow(name, dao) { onOpen(name) }
             }
         }
         // ponytail: a collection exists once it has an entry — no empty-collection bookkeeping
@@ -104,6 +102,42 @@ fun CollectionsScreen(dao: EntryDao, onBack: () -> Unit, onOpen: (String) -> Uni
             }
         }
     }
+}
+
+// A collection reads as an openable page: a terracotta tab, the name, its item count, and a
+// chevron, with a hairline divider below. Count comes from the existing per-collection query
+// (one light Flow per row — fine for a handful of collections).
+@Composable
+private fun CollectionRow(name: String, dao: EntryDao, onOpen: () -> Unit) {
+    val items by remember(name) { dao.forCollection(name) }.collectAsState(emptyList())
+    val count = items.size
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.width(4.dp).height(22.dp)
+                .clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Spacer(Modifier.width(14.dp))
+        Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(
+            when (count) {
+                0 -> "empty"
+                1 -> "1 item"
+                else -> "$count items"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(10.dp))
+        Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    HorizontalDivider(
+        Modifier.padding(start = 38.dp, end = 20.dp),
+        color = MaterialTheme.colorScheme.outline,
+    )
 }
 
 @Composable
