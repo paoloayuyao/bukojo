@@ -1,17 +1,24 @@
 package com.bukojo.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -27,6 +34,8 @@ fun ScreenHeader(
     title: String,
     onBack: () -> Unit,
     backLabel: String = "‹ Days",
+    current: String = "",
+    onNav: ((String) -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -37,11 +46,38 @@ fun ScreenHeader(
         Spacer(Modifier.width(4.dp))
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         trailing()
+        if (onNav != null) NavMenu(current, onNav)
     }
     HorizontalDivider(
         Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
         color = MaterialTheme.colorScheme.outline,
     )
+}
+
+private val NAV_DESTINATIONS = listOf(
+    "month" to "Month",
+    "future" to "Future log",
+    "collections" to "Collections",
+    "index" to "Index",
+    "themes" to "Themes",
+    "tips" to "Tip jar",
+)
+
+// The shared nav dropdown (☰). Dropping it on every screen's header means you can jump
+// straight to any section instead of routing back through Daily. Omits the current screen.
+@Composable
+fun NavMenu(current: String, onNav: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) { Text("☰") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            NAV_DESTINATIONS.forEach { (key, label) ->
+                if (key != current) {
+                    DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onNav(key) })
+                }
+            }
+        }
+    }
 }
 
 // Section eyebrow — small, uppercase, sage. The editorial rhythm cue between list groups.

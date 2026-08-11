@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.bukojo.billing.BillingManager
 
 @Composable
-fun TipJarScreen(billing: BillingManager, activity: Activity, onBack: () -> Unit) {
+fun TipJarScreen(billing: BillingManager, activity: Activity, onBack: () -> Unit, onNav: (String) -> Unit) {
     val tips by billing.tips.collectAsState()
     val thanks by billing.thanks.collectAsState()
 
@@ -41,7 +41,8 @@ fun TipJarScreen(billing: BillingManager, activity: Activity, onBack: () -> Unit
         ) {
             TextButton(onClick = onBack) { Text("‹ Days") }
             Spacer(Modifier.width(4.dp))
-            Text("Tip jar", style = MaterialTheme.typography.titleLarge)
+            Text("Tip jar", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            NavMenu(current = "tips", onNav = onNav)
         }
         HorizontalDivider(
             Modifier.padding(horizontal = 20.dp, vertical = 4.dp),

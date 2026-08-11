@@ -103,18 +103,7 @@ fun DailyLogScreen(dao: EntryDao, startDate: LocalDate? = null, onNav: (String) 
                     Text("Today")
                 }
             }
-            Box {
-                var nav by remember { mutableStateOf(false) }
-                TextButton(onClick = { nav = true }) { Text("☰") }
-                DropdownMenu(expanded = nav, onDismissRequest = { nav = false }) {
-                    DropdownMenuItem(text = { Text("Month") }, onClick = { nav = false; onNav("month") })
-                    DropdownMenuItem(text = { Text("Future log") }, onClick = { nav = false; onNav("future") })
-                    DropdownMenuItem(text = { Text("Collections") }, onClick = { nav = false; onNav("collections") })
-                    DropdownMenuItem(text = { Text("Index") }, onClick = { nav = false; onNav("index") })
-                    DropdownMenuItem(text = { Text("Themes") }, onClick = { nav = false; onNav("themes") })
-                    DropdownMenuItem(text = { Text("Tip jar") }, onClick = { nav = false; onNav("tips") })
-                }
-            }
+            NavMenu(current = "daily", onNav = onNav)
         }
         if (currentDate == today) {
             Text(

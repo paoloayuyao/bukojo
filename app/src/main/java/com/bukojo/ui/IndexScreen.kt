@@ -57,6 +57,7 @@ fun IndexScreen(
     onBack: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onOpenCollection: (String) -> Unit,
+    onNav: (String) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val collections by remember { dao.collections() }.collectAsState(emptyList())
@@ -97,7 +98,7 @@ fun IndexScreen(
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-        ScreenHeader("Index", onBack)
+        ScreenHeader("Index", onBack, current = "index", onNav = onNav)
         TextField(
             value = query,
             onValueChange = { query = it },

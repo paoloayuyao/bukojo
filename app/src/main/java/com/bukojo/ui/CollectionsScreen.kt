@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun CollectionsScreen(dao: EntryDao, onBack: () -> Unit, onOpen: (String) -> Unit) {
+fun CollectionsScreen(dao: EntryDao, onBack: () -> Unit, onOpen: (String) -> Unit, onNav: (String) -> Unit) {
     val names by remember { dao.collections() }.collectAsState(emptyList())
     var newName by rememberSaveable { mutableStateOf("") }
 
@@ -55,7 +55,7 @@ fun CollectionsScreen(dao: EntryDao, onBack: () -> Unit, onOpen: (String) -> Uni
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-        ScreenHeader("Collections", onBack)
+        ScreenHeader("Collections", onBack, current = "collections", onNav = onNav)
         LazyColumn(Modifier.weight(1f)) {
             if (names.isEmpty()) {
                 item {
@@ -107,13 +107,13 @@ fun CollectionsScreen(dao: EntryDao, onBack: () -> Unit, onOpen: (String) -> Uni
 }
 
 @Composable
-fun CollectionDetailScreen(name: String, dao: EntryDao, onBack: () -> Unit, onRenamed: (String) -> Unit) {
+fun CollectionDetailScreen(name: String, dao: EntryDao, onBack: () -> Unit, onRenamed: (String) -> Unit, onNav: (String) -> Unit) {
     val entries by remember(name) { dao.forCollection(name) }.collectAsState(emptyList())
     val scope = rememberCoroutineScope()
     var renaming by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-        ScreenHeader(name, onBack, backLabel = "‹") {
+        ScreenHeader(name, onBack, backLabel = "‹", current = "collections", onNav = onNav) {
             TextButton(onClick = { renaming = true }) { Text("Rename") }
         }
         LazyColumn(Modifier.weight(1f)) {

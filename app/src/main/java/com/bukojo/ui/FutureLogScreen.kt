@@ -31,7 +31,7 @@ private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy")
 
 // Analog future log: the next 12 months at a glance; entries arrive via "< Schedule".
 @Composable
-fun FutureLogScreen(dao: EntryDao, onBack: () -> Unit, onOpenDay: (LocalDate) -> Unit) {
+fun FutureLogScreen(dao: EntryDao, onBack: () -> Unit, onOpenDay: (LocalDate) -> Unit, onNav: (String) -> Unit) {
     val today = remember { LocalDate.now() }
     val months = remember { (0L..11L).map { YearMonth.from(today).plusMonths(it) } }
     val entries by remember {
@@ -39,7 +39,7 @@ fun FutureLogScreen(dao: EntryDao, onBack: () -> Unit, onOpenDay: (LocalDate) ->
     }.collectAsState(emptyList())
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        ScreenHeader("Future log", onBack)
+        ScreenHeader("Future log", onBack, current = "future", onNav = onNav)
         LazyColumn(Modifier.fillMaxSize()) {
             months.forEach { month ->
                 item(key = month.toString()) {

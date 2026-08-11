@@ -52,7 +52,7 @@ import java.util.Locale
 private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy")
 
 @Composable
-fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit, onOpenDay: (LocalDate) -> Unit) {
+fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit, onOpenDay: (LocalDate) -> Unit, onNav: (String) -> Unit) {
     var monthStr by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     val month = YearMonth.parse(monthStr)
     val entries by remember(month) {
@@ -80,6 +80,7 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit, onOpenDay: (LocalDate) -
             TextButton(onClick = { monthStr = month.minusMonths(1).toString() }) { Text("‹") }
             Text(month.atDay(1).format(monthFormat), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { monthStr = month.plusMonths(1).toString() }) { Text("›") }
+            NavMenu(current = "month", onNav = onNav)
         }
         HorizontalDivider(
             Modifier.padding(horizontal = 20.dp, vertical = 4.dp),

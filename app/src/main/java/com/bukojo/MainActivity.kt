@@ -72,6 +72,9 @@ class MainActivity : ComponentActivity() {
                     var screen by rememberSaveable { mutableStateOf("daily") }
                     var collection by rememberSaveable { mutableStateOf<String?>(null) }
                     var dayJump by rememberSaveable { mutableStateOf<String?>(null) }
+                    // Jump straight to a section from any screen's nav menu; clear any open
+                    // collection so we don't land back on a stale detail later.
+                    val navTo: (String) -> Unit = { collection = null; screen = it }
                     Box(Modifier.fillMaxSize()) {
                     // Detail screens sit on the themed page backdrop (lighter than the Daily
                     // page-card, which paints its own inside the card).
@@ -81,39 +84,45 @@ class MainActivity : ComponentActivity() {
                             dao,
                             onBack = { screen = "daily" },
                             onOpenDay = { dayJump = it.toString(); screen = "daily" },
+                            onNav = navTo,
                         )
                         screen == "future" -> FutureLogScreen(
                             dao,
                             onBack = { screen = "daily" },
                             onOpenDay = { dayJump = it.toString(); screen = "daily" },
+                            onNav = navTo,
                         )
-                        screen == "tips" -> TipJarScreen(billing, this@MainActivity, onBack = { screen = "daily" })
+                        screen == "tips" -> TipJarScreen(billing, this@MainActivity, onBack = { screen = "daily" }, onNav = navTo)
                         screen == "themes" -> ThemesScreen(
                             current = themeId,
                             dark = dark,
                             onBack = { screen = "daily" },
                             onSelect = { themeId = it; ThemePrefs.set(context, it) },
                             onToggleDark = { dark = it; AppearancePrefs.setDark(context, it) },
+                            onNav = navTo,
                         )
                         screen == "index" -> IndexScreen(
                             dao,
                             onBack = { screen = "daily" },
                             onOpenDay = { dayJump = it.toString(); screen = "daily" },
                             onOpenCollection = { collection = it; screen = "collections" },
+                            onNav = navTo,
                         )
                         screen == "collections" && collection != null -> CollectionDetailScreen(
                             collection!!,
                             dao,
                             onBack = { collection = null },
                             onRenamed = { collection = it },
+                            onNav = navTo,
                         )
                         screen == "collections" -> CollectionsScreen(
                             dao,
                             onBack = { screen = "daily" },
                             onOpen = { collection = it },
+                            onNav = navTo,
                         )
                         else -> key(dayJump) {
-                            DailyLogScreen(dao, startDate = dayJump?.let(LocalDate::parse)) { screen = it }
+                            DailyLogScreen(dao, startDate = dayJump?.let(LocalDate::parse), onNav = navTo)
                         }
                     }
                     }

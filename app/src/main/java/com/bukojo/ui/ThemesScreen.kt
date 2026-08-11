@@ -44,9 +44,10 @@ fun ThemesScreen(
     onBack: () -> Unit,
     onSelect: (String) -> Unit,
     onToggleDark: (Boolean) -> Unit,
+    onNav: (String) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        ScreenHeader("Themes", onBack)
+        ScreenHeader("Themes", onBack, current = "themes", onNav = onNav)
 
         Kicker("Appearance")
         // Comfy selected tint — the M3-default FilterChip container is lavender (violates the
