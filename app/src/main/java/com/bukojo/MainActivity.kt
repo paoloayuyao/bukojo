@@ -77,7 +77,11 @@ class MainActivity : ComponentActivity() {
                     // page-card, which paints its own inside the card).
                     if (screen != "daily") PageBackdrop(Modifier.fillMaxSize(), alpha = 0.18f)
                     when {
-                        screen == "month" -> MonthlyLogScreen(dao, onBack = { screen = "daily" })
+                        screen == "month" -> MonthlyLogScreen(
+                            dao,
+                            onBack = { screen = "daily" },
+                            onOpenDay = { dayJump = it.toString(); screen = "daily" },
+                        )
                         screen == "future" -> FutureLogScreen(
                             dao,
                             onBack = { screen = "daily" },
