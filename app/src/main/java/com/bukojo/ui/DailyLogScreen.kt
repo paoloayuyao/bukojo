@@ -111,8 +111,8 @@ fun DailyLogScreen(dao: EntryDao, startDate: LocalDate? = null, onNav: (String) 
                     DropdownMenuItem(text = { Text("Future log") }, onClick = { nav = false; onNav("future") })
                     DropdownMenuItem(text = { Text("Collections") }, onClick = { nav = false; onNav("collections") })
                     DropdownMenuItem(text = { Text("Index") }, onClick = { nav = false; onNav("index") })
-                    DropdownMenuItem(text = { Text("Tip jar") }, onClick = { nav = false; onNav("tips") })
                     DropdownMenuItem(text = { Text("Themes") }, onClick = { nav = false; onNav("themes") })
+                    DropdownMenuItem(text = { Text("Tip jar") }, onClick = { nav = false; onNav("tips") })
                 }
             }
         }
