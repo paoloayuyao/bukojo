@@ -1,8 +1,10 @@
 package com.bukojo.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -166,27 +169,22 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
                         modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 6.dp),
                     )
                 }
+                // The live review set — its own raised panel.
                 item {
-                    HorizontalDivider(
-                        Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
-                        color = MaterialTheme.colorScheme.outline,
-                    )
-                }
-
-                // The live review set sits up top.
-                if (openTasks.isEmpty()) {
-                    item {
+                    if (openTasks.isEmpty()) {
                         Text(
                             "No open tasks — all handled.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                         )
+                    } else {
+                        TaskPanel(elevated = true) {
+                            openTasks.forEach { EntryRow(it, dao) }
+                        }
                     }
-                } else {
-                    items(openTasks, key = { "t${it.id}" }) { EntryRow(it, dao) }
                 }
 
-                // Handled tasks fold away by default — they've already moved on.
+                // Handled tasks fold away by default — their own quieter panel.
                 if (handledTasks.isNotEmpty()) {
                     item {
                         Row(
@@ -204,9 +202,14 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
                         }
                     }
                     if (showHandled) {
-                        items(handledTasks, key = { "h${it.id}" }) { EntryRow(it, dao) }
+                        item {
+                            TaskPanel(elevated = false) {
+                                handledTasks.forEach { EntryRow(it, dao) }
+                            }
+                        }
                     }
                 }
+                item { Spacer(Modifier.height(12.dp)) }
             }
         }
     }
@@ -284,5 +287,20 @@ private fun ReviewFlow(tasks: List<Entry>, dao: EntryDao, month: YearMonth, onDo
             onDismiss = { picker = false },
             onPick = { picker = false; moveTo(it, BulletState.SCHEDULED) },
         )
+    }
+}
+
+// A card that groups a set of task rows so open vs handled read as separate surfaces.
+// The rows bring their own inset, so the panel just supplies the card. Handled = flatter.
+@Composable
+private fun TaskPanel(elevated: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = if (elevated) 1.dp else 0.dp,
+    ) {
+        Column(content = content)
     }
 }
