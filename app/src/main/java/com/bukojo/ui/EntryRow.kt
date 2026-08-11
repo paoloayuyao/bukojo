@@ -32,10 +32,10 @@ import com.bukojo.data.Entry
 import com.bukojo.data.EntryDao
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.Color
 import com.bukojo.ui.theme.Amber
 import com.bukojo.ui.theme.AmberD
+import com.bukojo.ui.theme.LocalDarkTheme
 
 // Analog ">": the task moves forward to the nearest upcoming page.
 fun migrateTarget(entryDate: LocalDate, today: LocalDate): LocalDate =
@@ -62,7 +62,7 @@ private fun bulletColor(entry: Entry): Color = when {
 @Composable
 private fun signifierColor(s: String?): Color = when (s) {
     "*" -> MaterialTheme.colorScheme.primary                 // priority → terracotta
-    "!" -> if (isSystemInDarkTheme()) AmberD else Amber      // inspiration → warm amber
+    "!" -> if (LocalDarkTheme.current) AmberD else Amber     // inspiration → warm amber
     else -> Color.Transparent
 }
 

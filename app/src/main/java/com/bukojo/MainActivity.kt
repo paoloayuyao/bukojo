@@ -16,7 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import com.bukojo.ui.theme.AppearancePrefs
 import com.bukojo.ui.theme.LocalBukoTheme
+import com.bukojo.ui.theme.LocalDarkTheme
 import com.bukojo.ui.theme.ThemePrefs
 import com.bukojo.ui.theme.bukoThemeOf
 import androidx.glance.appwidget.updateAll
@@ -59,8 +61,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             var themeId by rememberSaveable { mutableStateOf(ThemePrefs.get(context)) }
-            CompositionLocalProvider(LocalBukoTheme provides bukoThemeOf(themeId)) {
-            BukojoTheme {
+            var dark by rememberSaveable { mutableStateOf(AppearancePrefs.isDark(context)) }
+            CompositionLocalProvider(
+                LocalBukoTheme provides bukoThemeOf(themeId),
+                LocalDarkTheme provides dark,
+            ) {
+            BukojoTheme(dark = dark) {
                 Surface(Modifier.fillMaxSize()) {
                     // ponytail: string routing — navigation-compose when back-stack or deep links matter
                     var screen by rememberSaveable { mutableStateOf("daily") }
@@ -80,8 +86,10 @@ class MainActivity : ComponentActivity() {
                         screen == "tips" -> TipJarScreen(billing, this@MainActivity, onBack = { screen = "daily" })
                         screen == "themes" -> ThemesScreen(
                             current = themeId,
+                            dark = dark,
                             onBack = { screen = "daily" },
                             onSelect = { themeId = it; ThemePrefs.set(context, it) },
+                            onToggleDark = { dark = it; AppearancePrefs.setDark(context, it) },
                         )
                         screen == "index" -> IndexScreen(
                             dao,

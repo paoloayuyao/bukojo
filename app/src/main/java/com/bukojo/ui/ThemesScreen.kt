@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,17 +35,33 @@ import androidx.compose.ui.unit.dp
 import com.bukojo.ui.theme.BUKO_THEMES
 import com.bukojo.ui.theme.BukoTheme
 
-// Pick the page you write on. Applies live and is remembered across launches.
+// Pick your look: light/dark (manual, not the system setting) + the page you write on.
+// Both apply live and are remembered across launches.
 @Composable
-fun ThemesScreen(current: String, onBack: () -> Unit, onSelect: (String) -> Unit) {
+fun ThemesScreen(
+    current: String,
+    dark: Boolean,
+    onBack: () -> Unit,
+    onSelect: (String) -> Unit,
+    onToggleDark: (Boolean) -> Unit,
+) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader("Themes", onBack)
-        Text(
-            "Choose the paper you write on.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+
+        Kicker("Appearance")
+        // Comfy selected tint — the M3-default FilterChip container is lavender (violates the
+        // "no purple anywhere" rule), so pin it to terracotta primary with a cream label.
+        val chipColors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
         )
+        Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 6.dp)) {
+            FilterChip(selected = !dark, onClick = { onToggleDark(false) }, label = { Text("Light") }, colors = chipColors)
+            Spacer(Modifier.width(10.dp))
+            FilterChip(selected = dark, onClick = { onToggleDark(true) }, label = { Text("Dark") }, colors = chipColors)
+        }
+
+        Kicker("Paper")
         LazyColumn(Modifier.fillMaxSize()) {
             items(BUKO_THEMES, key = { it.id }) { theme ->
                 ThemeRow(theme, selected = theme.id == current) { onSelect(theme.id) }

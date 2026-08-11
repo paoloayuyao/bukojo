@@ -1,7 +1,6 @@
 package com.bukojo.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.bukojo.ui.theme.LocalBukoTheme
+import com.bukojo.ui.theme.LocalDarkTheme
 
 // A consistent screen header across the nav/detail screens: back link, title, an
 // optional trailing action, and a hairline "page rule" underneath.
@@ -60,7 +60,7 @@ fun Kicker(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun PageBackdrop(modifier: Modifier = Modifier, alpha: Float = 0.35f) {
     val theme = LocalBukoTheme.current
-    val dark = isSystemInDarkTheme()
+    val dark = LocalDarkTheme.current
     val res = if (dark) theme.darkBackdrop else theme.lightBackdrop
     if (res != null) {
         Image(
