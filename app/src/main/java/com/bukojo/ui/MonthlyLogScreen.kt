@@ -1,5 +1,6 @@
 package com.bukojo.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +53,7 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
         dao.forRange(month.atDay(1).toEpochDay(), month.atEndOfMonth().toEpochDay())
     }.collectAsState(emptyList())
     var reviewing by rememberSaveable { mutableStateOf(false) }
+    var showHandled by rememberSaveable { mutableStateOf(false) }
 
     if (reviewing) {
         // Snapshot the open tasks once so acting on one doesn't reshuffle the deck mid-review.
@@ -99,6 +101,11 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
                 }
             }
             item { Spacer(Modifier.height(16.dp)) }
+
+            val tasks = entries.filter { it.type == BulletType.TASK }
+            val openTasks = tasks.filter { it.state == BulletState.OPEN }
+            val handledTasks = tasks.filter { it.state != BulletState.OPEN }
+
             item {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
@@ -106,10 +113,12 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("TASKS", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
-                    TextButton(onClick = { reviewing = true }) { Text("Review month") }
+                    OutlinedButton(onClick = { reviewing = true }) {
+                        Text(if (openTasks.isEmpty()) "Review month" else "Review ${openTasks.size} open ›")
+                    }
                 }
             }
-            val tasks = entries.filter { it.type == BulletType.TASK }
+
             if (tasks.isEmpty()) {
                 item {
                     Text(
@@ -118,8 +127,67 @@ fun MonthlyLogScreen(dao: EntryDao, onBack: () -> Unit) {
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                     )
                 }
+            } else {
+                // Count summary — open first, then only the states that actually occur.
+                item {
+                    val doneN = tasks.count { it.state == BulletState.DONE }
+                    val movedN = tasks.count { it.state == BulletState.MIGRATED || it.state == BulletState.SCHEDULED }
+                    val struckN = tasks.count { it.state == BulletState.STRUCK }
+                    val parts = buildList {
+                        add("${openTasks.size} open")
+                        if (doneN > 0) add("$doneN done")
+                        if (movedN > 0) add("$movedN moved")
+                        if (struckN > 0) add("$struckN struck")
+                    }
+                    Text(
+                        parts.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 6.dp),
+                    )
+                }
+                item {
+                    HorizontalDivider(
+                        Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+
+                // The live review set sits up top.
+                if (openTasks.isEmpty()) {
+                    item {
+                        Text(
+                            "No open tasks — all handled.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        )
+                    }
+                } else {
+                    items(openTasks, key = { "t${it.id}" }) { EntryRow(it, dao) }
+                }
+
+                // Handled tasks fold away by default — they've already moved on.
+                if (handledTasks.isNotEmpty()) {
+                    item {
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clickable { showHandled = !showHandled }
+                                .padding(horizontal = 20.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                (if (showHandled) "Hide handled" else "Show ${handledTasks.size} handled") +
+                                    (if (showHandled) "  ▴" else "  ▾"),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    if (showHandled) {
+                        items(handledTasks, key = { "h${it.id}" }) { EntryRow(it, dao) }
+                    }
+                }
             }
-            items(tasks, key = { "t${it.id}" }) { EntryRow(it, dao) }
         }
     }
 }
