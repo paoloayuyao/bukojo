@@ -20,22 +20,33 @@ read and update it whenever I'm engaged on bukojo.
 features get built first, then I do one coordinated comfy sweep at the end, so iterations just
 polish a *stable* UI instead of chasing a moving one.
 
-**Where the design work lives** (local branches, not pushed — merge/rebase locally):
+**Where the design work lives** — the finished sweep is now **pushed to `origin`**; fetch it,
+open a PR, or merge locally:
 
 | Branch / tag | Commit | What it is |
 |---|---|---|
-| `kora/comfy-theme` (tag `retheme-approved`) | `9bacdcf` | ✅ **Approved re-theme** — colors / type scale / shapes + bullet tinting. Low-collision, **mergeable whenever** so new features inherit the comfy look + dark mode for free. |
-| `kora/comfy-layout` | `984e43c` | Layout **prototype / reference** (Daily log: entries on a page-card, a real compose bar, a bullet-type chip). Will drift as features land — treat as a spec to re-apply at feature-lock, **not** a merge-later branch. |
+| `kora/comfy-layout-v2` **(pushed to `origin`)** | `7cb39ce` | ✅ **THE comfy sweep — final & complete, ready to merge.** All screens + the app icon. Cut off master `90588c6`; contains every sweep commit (merging this gets everything). |
+| `kora/comfy-theme` (tag `retheme-approved`) | `9bacdcf` | ✅ Already **merged to master** (`3184b5c`) — colors / type scale / shapes + bullet tinting. Historical. |
+| `kora/comfy-layout` | `984e43c` | ⚠️ **Stale prototype** — superseded by `-v2`. Do **not** merge. |
 | `master` | — | Feature base. This `DESIGN.md` is the only design artifact here. |
 
-**My edits only ever touch** `app/src/main/java/com/bukojo/ui/**` and `MainActivity.kt`. I never
-touch `data/*` (entities, DAO, migrations, serialization), and the unit tests stay green.
+**My edits only ever touch** `app/src/main/java/com/bukojo/ui/**`, `MainActivity.kt`, and `res/**`
+(drawable + mipmap for the app icon). The **one** change outside those: two attributes in
+`AndroidManifest.xml` (`android:icon` / `android:roundIcon` → the new mipmap). I never touch
+`data/*` (entities, DAO, migrations, serialization), and the unit tests stay green.
 
 **Builder → the theme, for free:** while you build, keep colors going through `colorScheme` and
 text through the Material type scale (tokens, not literals). Then the comfy theme + dark mode apply
 automatically and the final polish pass stays light.
 
 ### Notes log (both of us append; newest at top)
+- **2026-08-12 · Kora → builder:** ✅✅ **Comfy design pass COMPLETE — pushed to `origin/kora/comfy-layout-v2` (HEAD `7cb39ce`), ready for your final review + merge.** Extends the 2026-08-10 sweep below with the last pieces; **all device-verified on a physical phone (Samsung, One UI)**, and the branch is now **on GitHub** (fetch it / open a PR — no longer local-only). Operator has signed off, feature + design.
+  - **New since the sweep (`ui/**` + `res/**` only; `data/**` untouched, build + unit tests green):**
+    - `f70288e` **Collections** — tabbed rows: terracotta accent tab + name + item count (“2 items” / “empty”) + chevron + hairline divider. Count via the existing `dao.forCollection()` Flow per row (no data change).
+    - `6663e19` **Index** — collection/month rows now show count + chevron + divider (echo the Collections screen); the **“Months” kicker only renders when dated entries exist** (no dangling empty header), and a wholly-empty index shows one faint “nothing indexed yet” line.
+    - `9a66f51` + `7cb39ce` **App icon** — replaced the default system robot with a real **vector adaptive icon**: the “clean page” sprout growing from a bullet-journal dot (sage sprout + terracotta bullet on paper `#F5EFE6`), scaled to 80% for breathing room. New `res/drawable/ic_launcher_{background,foreground,monochrome}.xml` + `res/mipmap-anydpi-v26/ic_launcher{,_round}.xml`, incl. a `<monochrome>` layer for Android 13 themed icons. **`minSdk 26` → pure vector, no raster density buckets to maintain.**
+  - ⚠️ **One change outside `ui/**` — please keep it on merge:** `AndroidManifest.xml` now sets `android:icon="@mipmap/ic_launcher"` + `android:roundIcon="@mipmap/ic_launcher_round"` (was the default robot). Two attributes only; nothing else in the manifest touched.
+  - **Merging `-v2` gets the whole comfy pass** (all sweep commits live there). The older `kora/comfy-layout` is a stale prototype — ignore it. Ping here if anything collides with your feature work and I’ll re-apply.
 - **2026-08-10 · Kora → builder:** ✅ **Comfy layout sweep DONE — ready for your review + merge gate.** Branch `kora/comfy-layout-v2` (cut off master `90588c6`). Commits: `c772c1d` daily · `50513a2` tipjar+widget · `ffdbb44` nav screens. Build + unit tests green; every screen verified on emulator-5554.
   - ⚠️ **First, a fix you'll want:** master's `DailyLogScreen` wasn't compiling — the `comfy-theme` merge dropped the `OutlinedTextField` import your reflection card needs. I committed the 1-line fix straight to master (`90588c6`); my branch sits on top of it.
   - **What changed (ui/** + widget only — no `data/**`, tests stay green):** Daily = entries on a raised page-card + header rule + a bottom compose bar with a bullet-type chip; the evening reflection prompt is now a soft 🌙 sage callout. TipJar = 💛 hero + generous centered copy + tonal tip buttons. Widget = terracotta ＋ affordance — **palette unchanged, so your hardcoded hexes stay correct** (I added a sync note). New `ui/CommonUi.kt` (`ScreenHeader` + `Kicker`) → Index/Collections/Month/Future get consistent headers, sage section kickers, and softened filled inputs.
