@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -118,20 +119,31 @@ fun IndexScreen(
             val months = dates.groupBy { YearMonth.from(LocalDate.ofEpochDay(it)) }
                 .toSortedMap(compareByDescending { it })
             LazyColumn(Modifier.fillMaxSize()) {
+                if (collections.isEmpty() && months.isEmpty()) {
+                    item {
+                        Text(
+                            "Nothing indexed yet — months and collections gather here as you write.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(20.dp),
+                        )
+                    }
+                }
                 if (collections.isNotEmpty()) {
                     item { SectionHeader("Collections") }
                     items(collections, key = { "c$it" }) { name ->
-                        IndexRow(name, "", onClick = { onOpenCollection(name) })
+                        CollectionIndexRow(name, dao, onClick = { onOpenCollection(name) })
                     }
                 }
-                item { SectionHeader("Months") }
-                months.forEach { (month, entryDates) ->
-                    item(key = month.toString()) {
-                        IndexRow(
-                            month.atDay(1).format(monthFormat),
-                            "${entryDates.size}",
-                            onClick = { onOpenDay(month.atDay(1)) },
-                        )
+                if (months.isNotEmpty()) {
+                    item { SectionHeader("Months") }
+                    months.forEach { (month, entryDates) ->
+                        item(key = month.toString()) {
+                            IndexRow(
+                                month.atDay(1).format(monthFormat),
+                                "${entryDates.size}",
+                                onClick = { onOpenDay(month.atDay(1)) },
+                            )
+                        }
                     }
                 }
                 item { SectionHeader("Backup") }
@@ -181,6 +193,22 @@ fun IndexScreen(
 @Composable
 private fun SectionHeader(title: String) = Kicker(title)
 
+// A collection row in the index echoes the Collections screen's openable-page feel — its item
+// count comes from the same per-collection query (one light Flow per row).
+@Composable
+private fun CollectionIndexRow(name: String, dao: EntryDao, onClick: () -> Unit) {
+    val items by remember(name) { dao.forCollection(name) }.collectAsState(emptyList())
+    IndexRow(
+        name,
+        when (items.size) {
+            0 -> "empty"
+            1 -> "1 item"
+            else -> "${items.size} items"
+        },
+        onClick,
+    )
+}
+
 @Composable
 private fun IndexRow(title: String, count: String, onClick: () -> Unit) {
     Row(
@@ -189,7 +217,13 @@ private fun IndexRow(title: String, count: String, onClick: () -> Unit) {
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         if (count.isNotEmpty()) {
-            Text(count, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(count, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(10.dp))
         }
+        Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    HorizontalDivider(
+        Modifier.padding(horizontal = 20.dp),
+        color = MaterialTheme.colorScheme.outline,
+    )
 }
