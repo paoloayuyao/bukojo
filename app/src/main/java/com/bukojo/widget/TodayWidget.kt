@@ -32,7 +32,8 @@ class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
 
 // Today's open tasks at a glance. Any tap opens the app — a widget can't take
 // text input, so "quick add" means one tap to the input row.
-// ponytail: fixed warm-paper colors for now; Kora's design pass owns the final look.
+// Colors are HARDCODED below on purpose: Glance widgets can't read MaterialTheme.
+// Keep these hexes in sync with ui/theme/Color.kt by hand (Paper / Ink / InkMuted / Terracotta).
 class TodayWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -42,6 +43,7 @@ class TodayWidget : GlanceAppWidget() {
         provideContent {
             val ink = ColorProvider(Color(0xFF3D3630))
             val muted = ColorProvider(Color(0xFF8A7D6F))
+            val terracotta = ColorProvider(Color(0xFFC2724F)) // sync w/ Color.kt Terracotta
             Column(
                 GlanceModifier
                     .fillMaxSize()
@@ -51,8 +53,13 @@ class TodayWidget : GlanceAppWidget() {
             ) {
                 Row(GlanceModifier.fillMaxWidth()) {
                     Text(
-                        "Today  ＋",
+                        "Today",
                         style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 16.sp, color = ink),
+                        modifier = GlanceModifier.defaultWeight(),
+                    )
+                    Text(
+                        "＋",
+                        style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 18.sp, color = terracotta),
                         modifier = GlanceModifier.clickable(open),
                     )
                 }

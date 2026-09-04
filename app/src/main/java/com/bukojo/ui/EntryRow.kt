@@ -32,10 +32,10 @@ import com.bukojo.data.Entry
 import com.bukojo.data.EntryDao
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.Color
 import com.bukojo.ui.theme.Amber
 import com.bukojo.ui.theme.AmberD
+import com.bukojo.ui.theme.LocalDarkTheme
 
 // Analog ">": the task moves forward to the nearest upcoming page.
 fun migrateTarget(entryDate: LocalDate, today: LocalDate): LocalDate =
@@ -62,13 +62,13 @@ private fun bulletColor(entry: Entry): Color = when {
 @Composable
 private fun signifierColor(s: String?): Color = when (s) {
     "*" -> MaterialTheme.colorScheme.primary                 // priority → terracotta
-    "!" -> if (isSystemInDarkTheme()) AmberD else Amber      // inspiration → warm amber
+    "!" -> if (LocalDarkTheme.current) AmberD else Amber     // inspiration → warm amber
     else -> Color.Transparent
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun EntryRow(entry: Entry, dao: EntryDao) {
+fun EntryRow(entry: Entry, dao: EntryDao, modifier: Modifier = Modifier) {
     var menu by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -81,7 +81,9 @@ fun EntryRow(entry: Entry, dao: EntryDao) {
     }
 
     val inactive = entry.state != BulletState.OPEN
-    Box {
+    // modifier lets a caller size the row (e.g. the daily dot-grid cell); CenterStart
+    // then keeps the text vertically centered within that height. Default = no change.
+    Box(modifier, contentAlignment = Alignment.CenterStart) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -95,8 +97,12 @@ fun EntryRow(entry: Entry, dao: EntryDao) {
                     },
                     onLongClick = { menu = true },
                 )
-                .padding(start = (20 + entry.indent * 24).dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                // 13+13 = 26dp = one dot-gap, so a row is always a whole number of gaps tall
+                // (single = 2 gaps, 2-line = 3, 3-line = 4) → every line lands on the dot grid.
+                .padding(start = (20 + entry.indent * 24).dp, end = 20.dp, top = 13.dp, bottom = 13.dp),
+            // Top-align so the bullet/signifier sit on the FIRST line of a wrapped entry
+            // (bujo convention), not centered on the whole block.
+            verticalAlignment = Alignment.Top,
         ) {
             Text(
                 entry.signifier ?: "",

@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.bukojo.data.EntryDao
@@ -55,6 +58,7 @@ fun IndexScreen(
     onBack: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onOpenCollection: (String) -> Unit,
+    onNav: (String) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val collections by remember { dao.collections() }.collectAsState(emptyList())
@@ -95,40 +99,51 @@ fun IndexScreen(
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onBack) { Text("‹ Days") }
-            Spacer(Modifier.width(8.dp))
-            Text("Index", style = MaterialTheme.typography.titleLarge)
-        }
-        OutlinedTextField(
+        ScreenHeader("Index", onBack, current = "index", onNav = onNav)
+        TextField(
             value = query,
             onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             placeholder = { Text("Search the journal") },
             singleLine = true,
+            shape = MaterialTheme.shapes.medium,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
         )
 
         if (query.isBlank()) {
             val months = dates.groupBy { YearMonth.from(LocalDate.ofEpochDay(it)) }
                 .toSortedMap(compareByDescending { it })
             LazyColumn(Modifier.fillMaxSize()) {
+                if (collections.isEmpty() && months.isEmpty()) {
+                    item {
+                        Text(
+                            "Nothing indexed yet — months and collections gather here as you write.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(20.dp),
+                        )
+                    }
+                }
                 if (collections.isNotEmpty()) {
                     item { SectionHeader("Collections") }
                     items(collections, key = { "c$it" }) { name ->
-                        IndexRow(name, "", onClick = { onOpenCollection(name) })
+                        CollectionIndexRow(name, dao, onClick = { onOpenCollection(name) })
                     }
                 }
-                item { SectionHeader("Months") }
-                months.forEach { (month, entryDates) ->
-                    item(key = month.toString()) {
-                        IndexRow(
-                            month.atDay(1).format(monthFormat),
-                            "${entryDates.size}",
-                            onClick = { onOpenDay(month.atDay(1)) },
-                        )
+                if (months.isNotEmpty()) {
+                    item { SectionHeader("Months") }
+                    months.forEach { (month, entryDates) ->
+                        item(key = month.toString()) {
+                            IndexRow(
+                                month.atDay(1).format(monthFormat),
+                                "${entryDates.size}",
+                                onClick = { onOpenDay(month.atDay(1)) },
+                            )
+                        }
                     }
                 }
                 item { SectionHeader("Backup") }
@@ -176,11 +191,21 @@ fun IndexScreen(
 }
 
 @Composable
-private fun SectionHeader(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp),
+private fun SectionHeader(title: String) = Kicker(title)
+
+// A collection row in the index echoes the Collections screen's openable-page feel — its item
+// count comes from the same per-collection query (one light Flow per row).
+@Composable
+private fun CollectionIndexRow(name: String, dao: EntryDao, onClick: () -> Unit) {
+    val items by remember(name) { dao.forCollection(name) }.collectAsState(emptyList())
+    IndexRow(
+        name,
+        when (items.size) {
+            0 -> "empty"
+            1 -> "1 item"
+            else -> "${items.size} items"
+        },
+        onClick,
     )
 }
 
@@ -192,7 +217,13 @@ private fun IndexRow(title: String, count: String, onClick: () -> Unit) {
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         if (count.isNotEmpty()) {
-            Text(count, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(count, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(10.dp))
         }
+        Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    HorizontalDivider(
+        Modifier.padding(horizontal = 20.dp),
+        color = MaterialTheme.colorScheme.outline,
+    )
 }
