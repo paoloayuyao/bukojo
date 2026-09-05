@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
 import com.bukojo.ui.theme.AppearancePrefs
 import com.bukojo.ui.theme.LocalBukoTheme
 import com.bukojo.ui.theme.LocalDarkTheme
@@ -53,6 +54,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Edge-to-edge: lets Compose see the IME inset so imePadding() resizes the page above
+        // the keyboard (with adjustResize in the manifest). Without this the window pans up and
+        // pushes the header + top entries off-screen. The screens already inset for the bars.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         billing = BillingManager(this, lifecycleScope)
         billing.start()
         // ponytail: no ViewModel/DI — DAO straight into Compose; add a ViewModel when a screen
