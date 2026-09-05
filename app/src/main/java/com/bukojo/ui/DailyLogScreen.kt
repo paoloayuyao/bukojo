@@ -1,5 +1,6 @@
 package com.bukojo.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -88,6 +89,12 @@ fun DailyLogScreen(dao: EntryDao, startDate: LocalDate? = null, onNav: (String) 
     val scope = rememberCoroutineScope()
     val currentDate = pageToDate(pagerState.currentPage, today)
 
+    // Back on a swiped day returns to today rather than exiting the app; on today itself this is
+    // disabled so the system default (leave the app) applies.
+    BackHandler(enabled = pagerState.currentPage != PAGE_TODAY) {
+        scope.launch { pagerState.animateScrollToPage(PAGE_TODAY) }
+    }
+
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
@@ -133,7 +140,9 @@ fun DailyLogScreen(dao: EntryDao, startDate: LocalDate? = null, onNav: (String) 
 
 @Composable
 private fun DayPage(dao: EntryDao, date: LocalDate) {
-    val entries by remember(date) { dao.forDate(date.toEpochDay()) }.collectAsState(emptyList())
+    // null = not loaded yet; empty list = genuinely a clean page. Distinguishing them stops the
+    // "A clean page" empty state flashing over a full day for a frame on cold start / day-swipe.
+    val entries by remember(date) { dao.forDate(date.toEpochDay()) }.collectAsState(null)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("bukojo", Context.MODE_PRIVATE) }
@@ -192,29 +201,35 @@ private fun DayPage(dao: EntryDao, date: LocalDate) {
                 y += gap
             }
         }) {
-        if (entries.isEmpty()) {
-            Column(
-                Modifier.fillMaxSize().padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text("🌱", style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(10.dp))
-                Text("A clean page.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(2.dp))
-                Text("Tap below to start the day.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (showReflection) {
-                    Spacer(Modifier.height(24.dp))
-                    ReflectionCard(onSave = ::saveReflection, onDismiss = ::settleReflection)
+        // Local val so the null-check smart-casts (a `by` delegate can't).
+        val loaded = entries
+        when {
+            loaded == null -> Unit  // still loading: just the blank dotted page, no flash
+            loaded.isEmpty() -> {
+                Column(
+                    Modifier.fillMaxSize().padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("🌱", style = MaterialTheme.typography.headlineMedium)
+                    Spacer(Modifier.height(10.dp))
+                    Text("A clean page.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(2.dp))
+                    Text("Tap below to start the day.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (showReflection) {
+                        Spacer(Modifier.height(24.dp))
+                        ReflectionCard(onSave = ::saveReflection, onDismiss = ::settleReflection)
+                    }
                 }
             }
-        } else {
-            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 6.dp, bottom = 6.dp)) {
-                items(entries, key = { it.id }) { EntryRow(it, dao, Modifier.heightIn(min = ROW_H)) }
-                if (showReflection) {
-                    item {
-                        Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            ReflectionCard(onSave = ::saveReflection, onDismiss = ::settleReflection)
+            else -> {
+                LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 6.dp, bottom = 6.dp)) {
+                    items(loaded, key = { it.id }) { EntryRow(it, dao, Modifier.heightIn(min = ROW_H)) }
+                    if (showReflection) {
+                        item {
+                            Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                ReflectionCard(onSave = ::saveReflection, onDismiss = ::settleReflection)
+                            }
                         }
                     }
                 }
