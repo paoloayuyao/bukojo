@@ -2,6 +2,7 @@ package com.bukojo
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
@@ -80,6 +81,13 @@ class MainActivity : ComponentActivity() {
                     // Jump straight to a section from any screen's nav menu; clear any open
                     // collection so we don't land back on a stale detail later.
                     val navTo: (String) -> Unit = { collection = null; screen = it }
+                    // System Back retraces our string routing instead of exiting the app: an open
+                    // collection closes to its list first, then any non-daily screen returns to
+                    // daily. On daily, this is disabled so Back reaches DailyLogScreen (swiped-day
+                    // → today) or, on today, the system default (leave the app).
+                    BackHandler(enabled = screen != "daily") {
+                        if (collection != null) collection = null else screen = "daily"
+                    }
                     Box(Modifier.fillMaxSize()) {
                     // Detail screens sit on the themed page backdrop (lighter than the Daily
                     // page-card, which paints its own inside the card).
